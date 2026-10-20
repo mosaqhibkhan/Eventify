@@ -6,10 +6,17 @@ import Footer from "../components/layout/Footer";
 import EventCard from "../components/ui/EventCard";
 import API_URL from "../services/api";
 
+const PAGE_SIZE = 12;
+const SEARCH_DELAY_MS = 300;
+
 function Home() {
   const [events, setEvents] = useState([]);
+  const [pagination, setPagination] = useState(null);
+  const [page, setPage] = useState(1);
+
   const [trendingEvents, setTrendingEvents] = useState([]);
   const [searchTerm, setSearchTerm] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
 
   const [eventsLoading, setEventsLoading] = useState(true);
   const [trendingLoading, setTrendingLoading] = useState(true);
@@ -17,32 +24,67 @@ function Home() {
   const [eventsError, setEventsError] = useState("");
   const [trendingError, setTrendingError] = useState("");
 
+  // Search runs on the server now, so wait until the user stops typing
   useEffect(() => {
+    const timer = setTimeout(
+      () => setDebouncedSearch(searchTerm.trim()),
+      SEARCH_DELAY_MS
+    );
+
+    return () => clearTimeout(timer);
+  }, [searchTerm]);
+
+  useEffect(() => {
+    // Ignore responses that arrive after a newer page or search was requested
+    let cancelled = false;
+
     const loadEvents = async () => {
       try {
         setEventsLoading(true);
         setEventsError("");
 
-        const response = await fetch(`${API_URL}/events`);
+        const params = new URLSearchParams({
+          page: String(page),
+          limit: String(PAGE_SIZE),
+        });
+
+        if (debouncedSearch) {
+          params.set("search", debouncedSearch);
+        }
+
+        const response = await fetch(`${API_URL}/events?${params}`);
 
         if (!response.ok) {
           throw new Error("Unable to load events.");
         }
 
         const data = await response.json();
-        setEvents(data);
+
+        if (!cancelled) {
+          setEvents(Array.isArray(data.events) ? data.events : []);
+          setPagination(data.pagination || null);
+        }
       } catch (error) {
         console.error("Error loading events:", error);
-        setEventsError(
-          "We couldn't load the events right now. Please try again shortly."
-        );
+
+        if (!cancelled) {
+          setEventsError(
+            "We couldn't load the events right now. Please try again shortly."
+          );
+        }
       } finally {
-        setEventsLoading(false);
+        if (!cancelled) {
+          setEventsLoading(false);
+        }
       }
     };
 
     loadEvents();
-  }, []);
+
+    return () => {
+      cancelled = true;
+    };
+  }, [page, debouncedSearch]);
 
   useEffect(() => {
     const loadTrending = async () => {
@@ -71,36 +113,30 @@ function Home() {
     loadTrending();
   }, []);
 
-  const filteredEvents = useMemo(() => {
-    const query = searchTerm.trim().toLowerCase();
-
-    if (!query) {
-      return events;
-    }
-
-    return events.filter((event) =>
-      event.collegeName?.toLowerCase().includes(query)
-    );
-  }, [events, searchTerm]);
-
+  // The trending endpoint now returns each event with its offer count, so the
+  // home page no longer needs the full event list to display it.
   const resolvedTrendingEvents = useMemo(() => {
     return trendingEvents
-      .map((trendingItem) => {
-        const event = events.find(
-          (eventItem) => eventItem._id === trendingItem._id
-        );
+      .filter((trendingItem) => trendingItem.event)
+      .map((trendingItem) => ({
+        event: trendingItem.event,
+        offersCount: trendingItem.offersCount,
+      }));
+  }, [trendingEvents]);
 
-        if (!event) {
-          return null;
-        }
+  const handleSearchChange = (value) => {
+    setSearchTerm(value);
+    setPage(1);
+  };
 
-        return {
-          event,
-          offersCount: trendingItem.offersCount,
-        };
-      })
-      .filter(Boolean);
-  }, [trendingEvents, events]);
+  const goToPage = (nextPage) => {
+    setPage(nextPage);
+    document
+      .getElementById("events")
+      ?.scrollIntoView({ behavior: "smooth" });
+  };
+
+  const totalEvents = pagination?.total ?? events.length;
 
   return (
     <div className="min-h-screen bg-transparent text-white">
@@ -138,7 +174,7 @@ function Home() {
                   <input
                     type="text"
                     value={searchTerm}
-                    onChange={(event) => setSearchTerm(event.target.value)}
+                    onChange={(event) => handleSearchChange(event.target.value)}
                     placeholder="Search events by college name..."
                     className="min-w-0 flex-1 bg-transparent px-3 py-3 text-sm text-white outline-none placeholder:text-zinc-500 sm:text-base"
                   />
@@ -146,7 +182,7 @@ function Home() {
                   {searchTerm && (
                     <button
                       type="button"
-                      onClick={() => setSearchTerm("")}
+                      onClick={() => handleSearchChange("")}
                       className="mr-1 rounded-xl px-4 py-2.5 text-sm font-medium text-zinc-400 transition hover:bg-white/5 hover:text-white"
                     >
                       Clear
@@ -198,8 +234,8 @@ function Home() {
 
               {!eventsLoading && !eventsError && (
                 <p className="text-sm text-zinc-500">
-                  {filteredEvents.length}{" "}
-                  {filteredEvents.length === 1 ? "event" : "events"}
+                  {totalEvents}{" "}
+                  {totalEvents === 1 ? "event" : "events"}
                 </p>
               )}
             </div>
@@ -211,20 +247,48 @@ function Home() {
                 title="Unable to load events"
                 message={eventsError}
               />
-            ) : filteredEvents.length === 0 ? (
+            ) : events.length === 0 ? (
               <MessageCard
                 title="No events found"
                 message={
-                  searchTerm
-                    ? `No events matched "${searchTerm}". Try another college name.`
-                    : "No events have been submitted yet."
+                  debouncedSearch
+                    ? `No events matched "${debouncedSearch}". Try another college name.`
+                    : page > 1
+                      ? "There are no more events on this page."
+                      : "No events have been submitted yet."
                 }
               />
             ) : (
               <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                {filteredEvents.map((event) => (
+                {events.map((event) => (
                   <EventCard key={event._id} event={event} />
                 ))}
+              </div>
+            )}
+
+            {!eventsError && pagination && pagination.totalPages > 1 && (
+              <div className="mt-10 flex items-center justify-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => goToPage(page - 1)}
+                  disabled={!pagination.hasPrevPage || eventsLoading}
+                  className="rounded-xl border border-white/10 bg-white/[0.04] px-4 py-2.5 text-sm font-medium text-zinc-300 transition hover:border-white/20 hover:bg-white/[0.08] hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  Previous
+                </button>
+
+                <p className="text-sm text-zinc-500">
+                  Page {pagination.page} of {pagination.totalPages}
+                </p>
+
+                <button
+                  type="button"
+                  onClick={() => goToPage(page + 1)}
+                  disabled={!pagination.hasNextPage || eventsLoading}
+                  className="rounded-xl border border-white/10 bg-white/[0.04] px-4 py-2.5 text-sm font-medium text-zinc-300 transition hover:border-white/20 hover:bg-white/[0.08] hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  Next
+                </button>
               </div>
             )}
           </div>
@@ -248,7 +312,7 @@ function Home() {
               </p>
             </div>
 
-            {trendingLoading || eventsLoading ? (
+            {trendingLoading ? (
               <EventGridSkeleton count={3} />
             ) : trendingError ? (
               <MessageCard

@@ -1,37 +1,31 @@
-import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useState } from "react";
+import { Link } from "react-router-dom";
 
 import Navbar from "../components/layout/Navbar";
 import Footer from "../components/layout/Footer";
 import API_URL from "../services/api";
+import {
+  authHeaders,
+  getStoredUser,
+  handleUnauthorized,
+} from "../utils/auth";
 
 function SubmitEvent() {
-  const navigate = useNavigate();
-
   const [collegeName, setCollegeName] = useState("");
   const [eventName, setEventName] = useState("");
   const [date, setDate] = useState("");
   const [itemsNeeded, setItemsNeeded] = useState("");
 
-  const [userEmail, setUserEmail] = useState("");
-  const [checkingAuth, setCheckingAuth] = useState(true);
+  // Read once on first render (no effect needed). This only decides what to
+  // show; the server checks the token and role on every submission.
+  const [userEmail] = useState(() => {
+    const user = getStoredUser();
+    return user?.role === "student" ? user.email : "";
+  });
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
-
-  useEffect(() => {
-    const email = localStorage.getItem("email");
-    const role = localStorage.getItem("role");
-
-    if (!email || role !== "student") {
-      setCheckingAuth(false);
-      return;
-    }
-
-    setUserEmail(email);
-    setCheckingAuth(false);
-  }, []);
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -72,18 +66,23 @@ function SubmitEvent() {
 
         headers: {
           "Content-Type": "application/json",
+          ...authHeaders(),
         },
 
+        // The reporter is identified by the token, not by an email in the body
         body: JSON.stringify({
           collegeName: collegeName.trim(),
           eventName: eventName.trim(),
           date,
           itemsNeeded: formattedItems,
-          submittedBy: userEmail,
         }),
       });
 
       const data = await response.json();
+
+      if (response.status === 401) {
+        handleUnauthorized();
+      }
 
       if (!response.ok) {
         throw new Error(data.message || "Unable to submit event.");
@@ -106,26 +105,6 @@ function SubmitEvent() {
       setLoading(false);
     }
   };
-
-  if (checkingAuth) {
-    return (
-      <div className="min-h-screen text-white">
-        <Navbar />
-
-        <main className="flex min-h-[65vh] items-center justify-center px-6">
-          <div className="text-center">
-            <div className="mx-auto h-8 w-8 animate-spin rounded-full border-2 border-white/10 border-t-purple-500" />
-
-            <p className="mt-4 text-sm text-zinc-400">
-              Checking your account...
-            </p>
-          </div>
-        </main>
-
-        <Footer />
-      </div>
-    );
-  }
 
   if (!userEmail) {
     return (

@@ -4,6 +4,11 @@ import { Link } from "react-router-dom";
 import Navbar from "../components/layout/Navbar";
 import Footer from "../components/layout/Footer";
 import API_URL from "../services/api";
+import {
+  authHeaders,
+  getStoredUser,
+  handleUnauthorized,
+} from "../utils/auth";
 
 function SubmitOffer() {
   const [events, setEvents] = useState([]);
@@ -14,28 +19,19 @@ function SubmitOffer() {
   const [businessName, setBusinessName] = useState("");
   const [offerDetails, setOfferDetails] = useState("");
 
-  const [userEmail, setUserEmail] = useState("");
-  const [checkingAuth, setCheckingAuth] = useState(true);
+  // Read once on first render. This only decides what to show; the server
+  // checks the token and role when the offer is submitted.
+  const [userEmail] = useState(() => {
+    const user = getStoredUser();
+    return user?.role === "business" ? user.email : "";
+  });
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
   useEffect(() => {
-    const email = localStorage.getItem("email");
-    const role = localStorage.getItem("role");
-
-    if (!email || role !== "business") {
-      setCheckingAuth(false);
-      return;
-    }
-
-    setUserEmail(email);
-    setCheckingAuth(false);
-  }, []);
-
-  useEffect(() => {
-    if (checkingAuth || !userEmail) {
+    if (!userEmail) {
       return;
     }
 
@@ -44,7 +40,8 @@ function SubmitOffer() {
         setEventsLoading(true);
         setEventsError("");
 
-        const response = await fetch(`${API_URL}/events`);
+        // The API returns events in pages; 50 is its maximum page size
+        const response = await fetch(`${API_URL}/events?limit=50`);
 
         const data = await response.json();
 
@@ -52,7 +49,7 @@ function SubmitOffer() {
           throw new Error(data.message || "Unable to load events.");
         }
 
-        setEvents(Array.isArray(data) ? data : []);
+        setEvents(Array.isArray(data.events) ? data.events : []);
       } catch (error) {
         console.error("Events loading error:", error);
 
@@ -66,7 +63,7 @@ function SubmitOffer() {
     };
 
     loadEvents();
-  }, [checkingAuth, userEmail]);
+  }, [userEmail]);
 
   const selectedEvent = useMemo(() => {
     return events.find((event) => event._id === eventId);
@@ -100,6 +97,7 @@ function SubmitOffer() {
 
         headers: {
           "Content-Type": "application/json",
+          ...authHeaders(),
         },
 
         body: JSON.stringify({
@@ -110,6 +108,10 @@ function SubmitOffer() {
       });
 
       const data = await response.json();
+
+      if (response.status === 401) {
+        handleUnauthorized();
+      }
 
       if (!response.ok) {
         throw new Error(
@@ -135,26 +137,6 @@ function SubmitOffer() {
       setSubmitting(false);
     }
   };
-
-  if (checkingAuth) {
-    return (
-      <div className="min-h-screen text-white">
-        <Navbar />
-
-        <main className="flex min-h-[65vh] items-center justify-center px-6">
-          <div className="text-center">
-            <div className="mx-auto h-8 w-8 animate-spin rounded-full border-2 border-white/10 border-t-purple-500" />
-
-            <p className="mt-4 text-sm text-zinc-400">
-              Checking your account...
-            </p>
-          </div>
-        </main>
-
-        <Footer />
-      </div>
-    );
-  }
 
   if (!userEmail) {
     return (

@@ -23,24 +23,22 @@ function EventDetails() {
         setEventLoading(true);
         setEventError("");
 
-        const response = await fetch(`${API_URL}/events`);
+        // Fetch only this event instead of downloading every event
+        const response = await fetch(
+          `${API_URL}/events/${encodeURIComponent(id)}`
+        );
+
+        // 400 = malformed id, 404 = no such event
+        if (response.status === 404 || response.status === 400) {
+          setEventError("The requested event could not be found.");
+          return;
+        }
 
         if (!response.ok) {
           throw new Error("Unable to load event.");
         }
 
-        const events = await response.json();
-
-        const selectedEvent = events.find(
-          (eventItem) => eventItem._id === id
-        );
-
-        if (!selectedEvent) {
-          setEventError("The requested event could not be found.");
-          return;
-        }
-
-        setEvent(selectedEvent);
+        setEvent(await response.json());
       } catch (error) {
         console.error("Error loading event:", error);
         setEventError(

@@ -4,6 +4,7 @@ import { Link, useNavigate } from "react-router-dom";
 import Navbar from "../components/layout/Navbar";
 import Footer from "../components/layout/Footer";
 import API_URL from "../services/api";
+import { storeSession } from "../utils/auth";
 
 function Login() {
   const navigate = useNavigate();
@@ -49,12 +50,7 @@ function Login() {
         );
       }
 
-      localStorage.setItem("email", data.email);
-      localStorage.setItem("role", data.role);
-
-      window.dispatchEvent(
-        new Event("eventify-auth-change")
-      );
+      storeSession(data);
 
       setMessage("Login successful.");
       setMessageType("success");

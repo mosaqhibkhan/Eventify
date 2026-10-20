@@ -4,6 +4,7 @@ import { Link, useNavigate } from "react-router-dom";
 import Navbar from "../components/layout/Navbar";
 import Footer from "../components/layout/Footer";
 import API_URL from "../services/api";
+import { storeSession } from "../utils/auth";
 
 function Signup() {
   const navigate = useNavigate();
@@ -59,15 +60,9 @@ function Signup() {
         throw new Error(data.message || "Signup failed.");
       }
 
-      // Automatically consider the newly created user logged in
-      // using Eventify's current localStorage-based auth system.
-      localStorage.setItem("email", trimmedEmail);
-      localStorage.setItem("role", role);
-
-      // Notify Navbar that authentication has changed.
-      window.dispatchEvent(
-        new Event("eventify-auth-change")
-      );
+      // The signup response includes a login token, so the new user is
+      // logged in straight away. storeSession also notifies the Navbar.
+      storeSession(data);
 
       // Redirect based on account type.
       if (role === "business") {

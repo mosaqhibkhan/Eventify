@@ -4,33 +4,25 @@ import { Link } from "react-router-dom";
 import Navbar from "../components/layout/Navbar";
 import Footer from "../components/layout/Footer";
 import API_URL from "../services/api";
+import {
+  authHeaders,
+  getStoredUser,
+  handleUnauthorized,
+} from "../utils/auth";
 
 function Profile() {
   const [profile, setProfile] = useState(null);
 
-  const [userEmail, setUserEmail] = useState("");
-  const [role, setRole] = useState("");
+  // Read once on first render (no effect needed)
+  const [storedUser] = useState(() => getStoredUser());
+  const userEmail = storedUser?.email || "";
+  const role = storedUser?.role || "";
 
-  const [checkingAuth, setCheckingAuth] = useState(true);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(Boolean(storedUser));
   const [error, setError] = useState("");
 
   useEffect(() => {
-    const email = localStorage.getItem("email");
-    const storedRole = localStorage.getItem("role");
-
-    if (!email || !storedRole) {
-      setCheckingAuth(false);
-      return;
-    }
-
-    setUserEmail(email);
-    setRole(storedRole);
-    setCheckingAuth(false);
-  }, []);
-
-  useEffect(() => {
-    if (checkingAuth || !userEmail) {
+    if (!userEmail) {
       return;
     }
 
@@ -39,11 +31,17 @@ function Profile() {
         setLoading(true);
         setError("");
 
-        const response = await fetch(
-          `${API_URL}/profile/${encodeURIComponent(userEmail)}`
-        );
+        // The server identifies the account from the token, so one user can
+        // no longer load another user's profile by changing the URL.
+        const response = await fetch(`${API_URL}/profile/me`, {
+          headers: authHeaders(),
+        });
 
         const data = await response.json();
+
+        if (response.status === 401) {
+          handleUnauthorized();
+        }
 
         if (!response.ok) {
           throw new Error(
@@ -65,7 +63,7 @@ function Profile() {
     };
 
     loadProfile();
-  }, [checkingAuth, userEmail]);
+  }, [userEmail]);
 
   const events = useMemo(() => {
     if (!Array.isArray(profile?.events)) {
@@ -74,26 +72,6 @@ function Profile() {
 
     return profile.events;
   }, [profile]);
-
-  if (checkingAuth) {
-    return (
-      <div className="min-h-screen text-white">
-        <Navbar />
-
-        <main className="flex min-h-[65vh] items-center justify-center px-6">
-          <div className="text-center">
-            <div className="mx-auto h-8 w-8 animate-spin rounded-full border-2 border-white/10 border-t-purple-500" />
-
-            <p className="mt-4 text-sm text-zinc-400">
-              Checking your account...
-            </p>
-          </div>
-        </main>
-
-        <Footer />
-      </div>
-    );
-  }
 
   if (!userEmail) {
     return (
@@ -194,7 +172,7 @@ function Profile() {
                 {role === "student" ? (
                   <StudentActivity events={events} />
                 ) : (
-                  <BusinessActivity />
+                  <BusinessActivity offers={profile.offers || []} />
                 )}
               </>
             )}
@@ -422,7 +400,7 @@ function ProfileEventCard({ event }) {
   );
 }
 
-function BusinessActivity() {
+function BusinessActivity({ offers }) {
   return (
     <section className="mt-10">
       <div>
@@ -459,21 +437,40 @@ function BusinessActivity() {
           </Link>
         </div>
 
-        {/* Backend limitation */}
+        {/* Offers created by this business account */}
         <div className="rounded-3xl border border-white/10 bg-white/[0.035] p-6">
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-zinc-500">
             Offer history
           </p>
 
           <h3 className="mt-3 text-xl font-semibold text-white">
-            Business offer history
+            Your offers ({offers.length})
           </h3>
 
-          <p className="mt-3 text-sm leading-7 text-zinc-500">
-            Your current Eventify API does not associate submitted
-            offers with the logged-in business account, so individual
-            business offer history is not available on the profile yet.
-          </p>
+          {offers.length > 0 ? (
+            <ul className="mt-4 space-y-3">
+              {offers.map((offer) => (
+                <li
+                  key={offer._id}
+                  className="rounded-xl border border-white/10 bg-black/20 px-4 py-3"
+                >
+                  <p className="text-sm font-medium text-zinc-200">
+                    {offer.offerDetails}
+                  </p>
+
+                  <p className="mt-1 text-xs text-zinc-500">
+                    {offer.event
+                      ? `${offer.event.eventName} · ${offer.event.collegeName}`
+                      : "Event unavailable"}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-3 text-sm leading-7 text-zinc-500">
+              Offers you submit will appear here.
+            </p>
+          )}
 
           <Link
             to="/"

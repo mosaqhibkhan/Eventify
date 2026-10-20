@@ -18,7 +18,8 @@ function Leaderboard() {
         setError("");
 
         const response = await fetch(
-          `${API_URL}/event-leaderboard`
+          // Paginated on the server; 100 events is the maximum page size
+          `${API_URL}/event-leaderboard?limit=100`
         );
 
         const data = await response.json();
@@ -29,7 +30,7 @@ function Leaderboard() {
           );
         }
 
-        setEvents(Array.isArray(data) ? data : []);
+        setEvents(Array.isArray(data.events) ? data.events : []);
       } catch (error) {
         console.error("Leaderboard loading error:", error);
 
@@ -327,7 +328,7 @@ function EventLeaderboard({ event, number }) {
         <div>
           {leaderboard.map((reporter, index) => (
             <ReporterRow
-              key={`${reporter.email}-${reporter.position}-${index}`}
+              key={`${reporter.position}-${index}`}
               reporter={reporter}
               fallbackPosition={index + 1}
               isLast={index === leaderboard.length - 1}
@@ -384,7 +385,8 @@ function ReporterRow({
         {/* Reporter */}
         <div className="min-w-0">
           <p className="truncate text-sm font-medium text-zinc-200 sm:text-base">
-            {reporter.email || "Unknown reporter"}
+            {/* The API returns a masked name, never the reporter's email */}
+            {reporter.displayName || "Unknown reporter"}
           </p>
 
           <p className="mt-1 text-xs text-zinc-600">
