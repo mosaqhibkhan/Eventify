@@ -50,6 +50,7 @@ EventSchema.index(
 
 // Event listing is sorted by date and searched by college
 EventSchema.index({ date: 1 });
+EventSchema.index({ collegeKey: 1 });
 
 // Profile and leaderboard look up events by reporter
 EventSchema.index({ "submissions.user": 1 });

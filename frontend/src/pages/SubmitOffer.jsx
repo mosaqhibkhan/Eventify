@@ -19,8 +19,6 @@ function SubmitOffer() {
   const [businessName, setBusinessName] = useState("");
   const [offerDetails, setOfferDetails] = useState("");
 
-  // Read once on first render. This only decides what to show; the server
-  // checks the token and role when the offer is submitted.
   const [userEmail] = useState(() => {
     const user = getStoredUser();
     return user?.role === "business" ? user.email : "";
@@ -40,9 +38,7 @@ function SubmitOffer() {
         setEventsLoading(true);
         setEventsError("");
 
-        // The API returns events in pages; 50 is its maximum page size
-        const response = await fetch(`${API_URL}/events?limit=50`);
-
+        const response = await fetch(`${API_URL}/events?limit=50&upcoming=true`);
         const data = await response.json();
 
         if (!response.ok) {
@@ -52,10 +48,8 @@ function SubmitOffer() {
         setEvents(Array.isArray(data.events) ? data.events : []);
       } catch (error) {
         console.error("Events loading error:", error);
-
         setEventsError(
-          error.message ||
-            "We couldn't load the available events right now."
+          error.message || "We couldn't load the available events right now."
         );
       } finally {
         setEventsLoading(false);
@@ -80,11 +74,7 @@ function SubmitOffer() {
       return;
     }
 
-    if (
-      !eventId ||
-      !businessName.trim() ||
-      !offerDetails.trim()
-    ) {
+    if (!eventId || !businessName.trim() || !offerDetails.trim()) {
       setError("Please complete all offer fields.");
       return;
     }
@@ -94,12 +84,10 @@ function SubmitOffer() {
 
       const response = await fetch(`${API_URL}/add-offer`, {
         method: "POST",
-
         headers: {
           "Content-Type": "application/json",
           ...authHeaders(),
         },
-
         body: JSON.stringify({
           eventId,
           businessName: businessName.trim(),
@@ -114,21 +102,15 @@ function SubmitOffer() {
       }
 
       if (!response.ok) {
-        throw new Error(
-          data.message || "Unable to submit your offer."
-        );
+        throw new Error(data.message || "Unable to submit your offer.");
       }
 
-      setSuccess(
-        data.message || "Offer submitted successfully."
-      );
-
+      setSuccess(data.message || "Offer submitted successfully.");
       setEventId("");
       setBusinessName("");
       setOfferDetails("");
     } catch (error) {
       console.error("Submit offer error:", error);
-
       setError(
         error.message ||
           "We couldn't submit your offer right now. Please try again."
@@ -140,51 +122,36 @@ function SubmitOffer() {
 
   if (!userEmail) {
     return (
-      <div className="min-h-screen text-white">
+      <div className="min-h-screen bg-paper text-ink">
         <Navbar />
 
-        <main className="relative overflow-hidden">
-          <div className="pointer-events-none absolute left-1/2 top-20 -z-10 h-[450px] w-[650px] -translate-x-1/2 rounded-full bg-purple-700/10 blur-[130px]" />
-
-          <section className="mx-auto flex min-h-[65vh] max-w-7xl items-center justify-center px-5 py-16 sm:px-6 lg:px-8">
-            <div className="w-full max-w-lg rounded-3xl border border-white/10 bg-white/[0.035] p-8 text-center shadow-2xl shadow-black/20">
-              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-purple-500/20 bg-purple-500/10">
-                <span className="text-lg font-bold text-purple-300">
-                  B
-                </span>
-              </div>
-
-              <p className="mt-6 text-sm font-semibold uppercase tracking-[0.2em] text-purple-400">
-                Business access
-              </p>
-
-              <h1 className="mt-3 text-3xl font-bold text-white">
-                Sign in to submit offers
-              </h1>
-
-              <p className="mt-4 text-sm leading-7 text-zinc-400">
-                Business offers are available to registered business
-                accounts. Sign in to connect your business with upcoming
-                campus events.
-              </p>
-
-              <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center">
-                <Link
-                  to="/login"
-                  className="rounded-xl bg-purple-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-purple-500"
-                >
-                  Business Login
-                </Link>
-
-                <Link
-                  to="/signup"
-                  className="rounded-xl border border-white/10 bg-white/5 px-6 py-3 text-sm font-semibold text-zinc-300 transition hover:border-white/20 hover:bg-white/10 hover:text-white"
-                >
-                  Create Account
-                </Link>
-              </div>
+        <main className="mx-auto flex min-h-[70vh] max-w-6xl items-center justify-center px-4 py-14 sm:px-6 lg:px-8">
+          <div className="w-full max-w-lg border border-rule bg-surface p-8 text-center">
+            <p className="font-mono text-xs uppercase tracking-[0.18em] text-accent">
+              Business Access
+            </p>
+            <h1 className="mt-3 font-serif text-4xl text-ink">
+              Sign in to submit offers
+            </h1>
+            <p className="mt-3 text-sm leading-6 text-ink-muted">
+              Business offers are available to registered business accounts.
+              Sign in to connect your business with upcoming campus events.
+            </p>
+            <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
+              <Link
+                to="/login"
+                className="rounded-[2px] border border-accent bg-accent px-5 py-2.5 font-mono text-xs font-semibold uppercase tracking-wider text-paper transition-colors hover:border-accent-hover hover:bg-accent-hover"
+              >
+                Business Login
+              </Link>
+              <Link
+                to="/signup"
+                className="rounded-[2px] border border-rule bg-paper px-5 py-2.5 font-mono text-xs uppercase tracking-wider text-ink transition-colors hover:border-rule-hover"
+              >
+                Create Account
+              </Link>
             </div>
-          </section>
+          </div>
         </main>
 
         <Footer />
@@ -193,75 +160,60 @@ function SubmitOffer() {
   }
 
   return (
-    <div className="min-h-screen text-white">
+    <div className="min-h-screen bg-paper text-ink">
       <Navbar />
 
-      <main className="relative overflow-hidden">
-        {/* Background */}
-        <div className="pointer-events-none absolute left-1/2 top-16 -z-10 h-[600px] w-[850px] -translate-x-1/2 rounded-full bg-purple-700/10 blur-[140px]" />
-
-        {/* Heading */}
-        <section className="mx-auto max-w-7xl px-5 pb-8 pt-16 sm:px-6 sm:pt-20 lg:px-8">
-          <div className="mx-auto max-w-3xl text-center">
-            <p className="text-sm font-semibold uppercase tracking-[0.2em] text-purple-400">
-              Create an offer
+      <main>
+        <section className="border-b border-rule bg-paper">
+          <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 sm:py-12 lg:px-8">
+            <p className="font-mono text-xs uppercase tracking-[0.18em] text-accent">
+              Business Sponsorship
             </p>
-
-            <h1 className="mt-3 text-3xl font-bold tracking-tight text-white sm:text-5xl">
-              Connect with campus communities
+            <h1 className="mt-2 font-serif text-4xl text-ink sm:text-5xl">
+              Submit an event offer
             </h1>
-
-            <p className="mx-auto mt-5 max-w-2xl text-sm leading-7 text-zinc-400 sm:text-base">
-              Choose an upcoming event and create an offer that is relevant to
-              the students attending it.
+            <p className="mt-2.5 max-w-2xl text-sm leading-6 text-ink-muted sm:text-base">
+              Select an upcoming campus event and describe the discount, stall,
+              or supply offer your business is providing.
             </p>
           </div>
         </section>
 
-        {/* Content */}
-        <section className="mx-auto max-w-7xl px-5 pb-20 sm:px-6 lg:px-8">
-          <div className="mx-auto grid max-w-5xl gap-8 lg:grid-cols-[1fr_320px]">
-            {/* Form */}
-            <div className="rounded-3xl border border-white/10 bg-white/[0.035] p-6 shadow-2xl shadow-black/20 sm:p-8">
-              <div className="border-b border-white/10 pb-6">
-                <h2 className="text-xl font-semibold text-white">
+        <section className="py-10 sm:py-14">
+          <div className="mx-auto grid max-w-5xl gap-8 px-4 sm:px-6 lg:grid-cols-[1fr_300px] lg:px-8">
+            {/* Form Sheet */}
+            <div className="border border-rule bg-surface p-6 sm:p-8">
+              <div className="border-b border-rule pb-5">
+                <h2 className="font-serif text-2xl text-ink">
                   Offer information
                 </h2>
-
-                <p className="mt-2 text-sm leading-6 text-zinc-500">
-                  Select the event you want to support and describe the offer
-                  students can receive.
+                <p className="mt-1 text-sm text-ink-muted">
+                  Published offers appear immediately on the selected
+                  event&apos;s ledger.
                 </p>
               </div>
 
-              <form onSubmit={handleSubmit} className="mt-7">
-                {/* Event Select */}
+              <form onSubmit={handleSubmit} className="mt-6 space-y-5">
                 <div>
                   <label
                     htmlFor="eventSelect"
-                    className="text-sm font-medium text-zinc-300"
+                    className="block font-mono text-xs uppercase tracking-wider text-ink-muted"
                   >
                     Select event
                   </label>
 
                   {eventsLoading ? (
-                    <div className="mt-2 flex min-h-12 items-center rounded-xl border border-white/10 bg-black/20 px-4">
-                      <div className="h-4 w-4 animate-spin rounded-full border-2 border-white/10 border-t-purple-500" />
-
-                      <span className="ml-3 text-sm text-zinc-500">
-                        Loading available events...
-                      </span>
+                    <div className="mt-2 flex h-11 items-center rounded-[2px] border border-rule bg-paper px-3.5">
+                      <div className="h-3.5 w-48 animate-pulse rounded-[2px] bg-skeleton" />
                     </div>
                   ) : eventsError ? (
-                    <div className="mt-2 rounded-xl border border-red-500/20 bg-red-500/10 px-4 py-3">
-                      <p className="text-sm text-red-300">
-                        {eventsError}
-                      </p>
+                    <div className="mt-2 rounded-[2px] border border-error/40 bg-error-bg px-4 py-3">
+                      <p className="text-sm text-error">{eventsError}</p>
                     </div>
                   ) : events.length === 0 ? (
-                    <div className="mt-2 rounded-xl border border-white/10 bg-black/20 px-4 py-4">
-                      <p className="text-sm text-zinc-400">
-                        No events are currently available.
+                    <div className="mt-2 rounded-[2px] border border-rule bg-paper px-4 py-3">
+                      <p className="text-sm text-ink-muted">
+                        No upcoming events are currently available.
                       </p>
                     </div>
                   ) : (
@@ -274,56 +226,50 @@ function SubmitOffer() {
                         setSuccess("");
                       }}
                       required
-                      className="mt-2 w-full rounded-xl border border-white/10 bg-zinc-950 px-4 py-3.5 text-sm text-zinc-300 outline-none transition focus:border-purple-500/60"
+                      className="mt-2 w-full rounded-[2px] border border-rule bg-paper px-3.5 py-2.5 text-sm text-ink outline-none transition-colors focus:border-ink"
                     >
-                      <option value="">
+                      <option value="" className="bg-surface text-ink">
                         Choose an event
                       </option>
-
                       {events.map((event) => (
                         <option
                           key={event._id}
                           value={event._id}
+                          className="bg-surface text-ink"
                         >
-                          {event.eventName} — {event.collegeName}
+                          {event.eventName} · {event.collegeName}
                         </option>
                       ))}
                     </select>
                   )}
                 </div>
 
-                {/* Selected Event Preview */}
                 {selectedEvent && (
-                  <div className="mt-4 rounded-xl border border-purple-500/20 bg-purple-500/10 p-4">
-                    <p className="text-xs font-semibold uppercase tracking-[0.16em] text-purple-400">
-                      Selected event
+                  <div className="border border-rule bg-surface-muted p-4">
+                    <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-accent">
+                      Selected Event
                     </p>
-
-                    <h3 className="mt-2 font-semibold text-white">
+                    <h3 className="mt-1 font-serif text-2xl text-ink">
                       {selectedEvent.eventName}
                     </h3>
-
-                    <p className="mt-1 text-sm text-zinc-400">
+                    <p className="mt-0.5 text-sm text-ink-muted">
                       {selectedEvent.collegeName}
                     </p>
-
                     {selectedEvent.date && (
-                      <p className="mt-2 text-xs text-zinc-500">
-                        {formatDate(selectedEvent.date)}
+                      <p className="mt-1.5 font-mono text-xs text-ink-muted">
+                        {String(selectedEvent.date).slice(0, 10)}
                       </p>
                     )}
                   </div>
                 )}
 
-                {/* Business Name */}
-                <div className="mt-5">
+                <div>
                   <label
                     htmlFor="businessName"
-                    className="text-sm font-medium text-zinc-300"
+                    className="block font-mono text-xs uppercase tracking-wider text-ink-muted"
                   >
                     Business name
                   </label>
-
                   <input
                     id="businessName"
                     type="text"
@@ -335,19 +281,17 @@ function SubmitOffer() {
                     }}
                     placeholder="e.g. Campus Cafe"
                     required
-                    className="mt-2 w-full rounded-xl border border-white/10 bg-black/20 px-4 py-3.5 text-sm text-white outline-none transition placeholder:text-zinc-600 focus:border-purple-500/60 focus:bg-black/30"
+                    className="mt-2 w-full rounded-[2px] border border-rule bg-paper px-3.5 py-2.5 text-sm text-ink outline-none transition-colors placeholder:text-ink-muted/60 focus:border-ink"
                   />
                 </div>
 
-                {/* Offer Details */}
-                <div className="mt-5">
+                <div>
                   <label
                     htmlFor="offerDetails"
-                    className="text-sm font-medium text-zinc-300"
+                    className="block font-mono text-xs uppercase tracking-wider text-ink-muted"
                   >
                     Offer details
                   </label>
-
                   <textarea
                     id="offerDetails"
                     value={offerDetails}
@@ -356,37 +300,28 @@ function SubmitOffer() {
                       setError("");
                       setSuccess("");
                     }}
-                    placeholder="e.g. Get 20% off food and beverages by showing your event registration."
-                    rows={6}
+                    placeholder="e.g. 20% off food and beverages for students showing event registration."
+                    rows={5}
                     required
-                    className="mt-2 w-full resize-none rounded-xl border border-white/10 bg-black/20 px-4 py-3.5 text-sm leading-6 text-white outline-none transition placeholder:text-zinc-600 focus:border-purple-500/60 focus:bg-black/30"
+                    className="mt-2 w-full resize-none rounded-[2px] border border-rule bg-paper px-3.5 py-2.5 text-sm leading-6 text-ink outline-none transition-colors placeholder:text-ink-muted/60 focus:border-ink"
                   />
-
-                  <p className="mt-2 text-xs leading-5 text-zinc-500">
-                    Keep the offer clear and include the discount, benefit, or
-                    service students will receive.
+                  <p className="mt-1.5 text-xs text-ink-muted">
+                    Specify exact discounts, quantities, or redemption terms.
                   </p>
                 </div>
 
-                {/* Error */}
                 {error && (
-                  <div className="mt-6 rounded-xl border border-red-500/20 bg-red-500/10 px-4 py-3">
-                    <p className="text-sm leading-6 text-red-300">
-                      {error}
-                    </p>
+                  <div className="rounded-[2px] border border-error/40 bg-error-bg px-4 py-3">
+                    <p className="text-sm text-error">{error}</p>
                   </div>
                 )}
 
-                {/* Success */}
                 {success && (
-                  <div className="mt-6 rounded-xl border border-emerald-500/20 bg-emerald-500/10 px-4 py-3">
-                    <p className="text-sm font-medium leading-6 text-emerald-300">
-                      {success}
-                    </p>
+                  <div className="rounded-[2px] border border-success/40 bg-success-bg px-4 py-3">
+                    <p className="text-sm font-medium text-success">{success}</p>
                   </div>
                 )}
 
-                {/* Submit */}
                 <button
                   type="submit"
                   disabled={
@@ -395,88 +330,52 @@ function SubmitOffer() {
                     Boolean(eventsError) ||
                     events.length === 0
                   }
-                  className="mt-7 flex w-full items-center justify-center rounded-xl bg-purple-600 px-5 py-3.5 text-sm font-semibold text-white transition hover:bg-purple-500 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="w-full rounded-[2px] border border-accent bg-accent px-5 py-3 font-mono text-xs font-semibold uppercase tracking-wider text-paper transition-colors hover:border-accent-hover hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  {submitting
-                    ? "Submitting offer..."
-                    : "Submit Business Offer"}
+                  {submitting ? "Submitting offer..." : "Submit Business Offer"}
                 </button>
               </form>
             </div>
 
             {/* Sidebar */}
             <aside className="space-y-5">
-              {/* Account */}
-              <div className="rounded-2xl border border-white/10 bg-white/[0.035] p-5">
-                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-zinc-500">
+              <div className="border border-rule bg-surface p-5">
+                <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-ink-muted">
                   Business account
                 </p>
-
-                <p className="mt-3 break-all text-sm font-medium text-zinc-200">
+                <p className="mt-2 break-all font-mono text-sm text-ink">
                   {userEmail}
                 </p>
-
-                <div className="mt-3 inline-flex rounded-lg border border-purple-500/20 bg-purple-500/10 px-2.5 py-1">
-                  <span className="text-xs font-semibold text-purple-300">
-                    Business
-                  </span>
-                </div>
+                <span className="mt-2.5 inline-block rounded-[2px] border border-rule bg-paper px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-ink">
+                  Business
+                </span>
               </div>
 
-              {/* How It Works */}
-              <div className="rounded-2xl border border-white/10 bg-white/[0.035] p-5">
-                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-purple-400">
-                  How offers work
+              <div className="border border-rule bg-surface p-5">
+                <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-accent">
+                  How Offers Work
                 </p>
-
-                <h3 className="mt-2 text-lg font-semibold text-white">
-                  Reach the right students
-                </h3>
-
-                <p className="mt-2 text-sm leading-6 text-zinc-500">
-                  Eventify connects your offer directly to a specific campus
-                  event.
-                </p>
-
-                <div className="mt-5 space-y-4">
-                  <ProcessStep
-                    number="01"
-                    title="Choose an event"
-                    description="Select the campus event your offer is relevant to."
-                  />
-
-                  <ProcessStep
-                    number="02"
-                    title="Create your offer"
-                    description="Explain the benefit your business is providing."
-                  />
-
-                  <ProcessStep
-                    number="03"
-                    title="Reach students"
-                    description="Your offer appears on that event's details page."
-                  />
-                </div>
+                <ol className="mt-4 divide-y divide-rule border-t border-rule text-xs leading-5 text-ink-muted">
+                  <li className="py-2.5">
+                    <span className="font-mono font-semibold text-ink">
+                      01.
+                    </span>{" "}
+                    Choose an upcoming campus event from the directory.
+                  </li>
+                  <li className="py-2.5">
+                    <span className="font-mono font-semibold text-ink">
+                      02.
+                    </span>{" "}
+                    Match your offer to the event&apos;s listed item needs.
+                  </li>
+                  <li className="py-2.5">
+                    <span className="font-mono font-semibold text-ink">
+                      03.
+                    </span>{" "}
+                    Your listing appears on that event&apos;s public page.
+                  </li>
+                </ol>
               </div>
-
-              {/* Tip */}
-              <div className="rounded-2xl border border-white/10 bg-black/20 p-5">
-                <p className="text-sm font-semibold text-zinc-300">
-                  Make it relevant
-                </p>
-
-                <p className="mt-2 text-xs leading-6 text-zinc-500">
-                  Offers work best when they match the event&apos;s needs or
-                  provide a clear benefit to students attending it.
-                </p>
-              </div>
-
-              <Link
-                to="/"
-                className="block text-center text-sm font-medium text-zinc-500 transition hover:text-zinc-300"
-              >
-                Browse events
-              </Link>
             </aside>
           </div>
         </section>
@@ -485,44 +384,6 @@ function SubmitOffer() {
       <Footer />
     </div>
   );
-}
-
-function ProcessStep({ number, title, description }) {
-  return (
-    <div className="flex gap-3">
-      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-purple-500/20 bg-purple-500/10 text-xs font-semibold text-purple-300">
-        {number}
-      </div>
-
-      <div>
-        <p className="text-sm font-medium text-zinc-300">
-          {title}
-        </p>
-
-        <p className="mt-1 text-xs leading-5 text-zinc-500">
-          {description}
-        </p>
-      </div>
-    </div>
-  );
-}
-
-function formatDate(date) {
-  if (!date) {
-    return "";
-  }
-
-  const parsedDate = new Date(date);
-
-  if (Number.isNaN(parsedDate.getTime())) {
-    return date;
-  }
-
-  return parsedDate.toLocaleDateString("en-IN", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  });
 }
 
 export default SubmitOffer;

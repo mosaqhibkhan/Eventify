@@ -2,6 +2,7 @@ const { describe, it, before, after } = require("node:test");
 const assert = require("node:assert/strict");
 const mongoose = require("mongoose");
 
+const Event = require("../models/Event");
 const {
   startDatabase,
   stopDatabase,
@@ -145,6 +146,59 @@ describe("event listing, details, offers, trending and leaderboard", () => {
       assert.doesNotMatch(response.text, /submissions|collegeKey|createdBy/);
       assert.equal(response.data.events[0].reporterCount, 4);
     });
+
+    it("uses prefix matching for college search", async () => {
+      const prefix = await api.request("GET", "/events?search=odd&limit=50");
+      assert.equal(prefix.status, 200);
+      assert.equal(prefix.data.pagination.total, 8);
+      assert.ok(prefix.data.events.every((event) => event.collegeName === "Odd College"));
+
+      const midString = await api.request("GET", "/events?search=college&limit=50");
+      assert.equal(midString.status, 200);
+      assert.equal(midString.data.pagination.total, 0);
+    });
+
+    it("filters upcoming events when upcoming=true and includes all when upcoming=false", async () => {
+      const now = new Date();
+      const pastDate = new Date(
+        Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - 5)
+      );
+
+      const pastEvent = await Event.create({
+        collegeName: "Past College",
+        eventName: "Past Event",
+        collegeKey: "past college",
+        eventKey: "past event",
+        date: pastDate,
+      });
+
+      try {
+        const allRes = await api.request("GET", "/events?limit=50&upcoming=false");
+        assert.equal(allRes.status, 200);
+        assert.equal(allRes.data.pagination.total, 16);
+
+        const upcomingRes = await api.request("GET", "/events?limit=50&upcoming=true");
+        assert.equal(upcomingRes.status, 200);
+        assert.equal(upcomingRes.data.pagination.total, 15);
+        assert.ok(
+          upcomingRes.data.events.every((event) => event.eventName !== "Past Event")
+        );
+      } finally {
+        await Event.deleteOne({ _id: pastEvent._id });
+      }
+    });
+
+    for (const value of ["yes", "1", "TRUE", ""]) {
+      it(`rejects invalid upcoming=${value}`, async () => {
+        const response = await api.request(
+          "GET",
+          `/events?upcoming=${encodeURIComponent(value)}`
+        );
+
+        assert.equal(response.status, 400);
+        assert.ok(response.data.errors.upcoming);
+      });
+    }
   });
 
   describe("GET /events/:id", () => {

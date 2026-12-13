@@ -42,11 +42,9 @@ function Signup() {
 
       const response = await fetch(`${API_URL}/signup`, {
         method: "POST",
-
         headers: {
           "Content-Type": "application/json",
         },
-
         body: JSON.stringify({
           email: trimmedEmail,
           password,
@@ -60,11 +58,8 @@ function Signup() {
         throw new Error(data.message || "Signup failed.");
       }
 
-      // The signup response includes a login token, so the new user is
-      // logged in straight away. storeSession also notifies the Navbar.
       storeSession(data);
 
-      // Redirect based on account type.
       if (role === "business") {
         navigate("/submit-offer");
       } else {
@@ -72,7 +67,6 @@ function Signup() {
       }
     } catch (error) {
       console.error("Signup error:", error);
-
       setError(
         error.message ||
           "We couldn't create your account right now. Please try again."
@@ -83,271 +77,195 @@ function Signup() {
   };
 
   return (
-    <div className="min-h-screen text-white">
+    <div className="min-h-screen bg-paper text-ink">
       <Navbar />
 
-      <main className="relative overflow-hidden">
-        {/* Background glow */}
-        <div className="pointer-events-none absolute left-1/2 top-20 -z-10 h-[550px] w-[750px] -translate-x-1/2 rounded-full bg-purple-700/10 blur-[130px]" />
+      <main className="mx-auto flex min-h-[75vh] max-w-6xl items-center justify-center px-4 py-12 sm:px-6 lg:px-8">
+        <div className="w-full max-w-lg border border-rule bg-surface p-6 sm:p-10">
+          <div className="border-b border-rule pb-6">
+            <p className="font-mono text-xs uppercase tracking-[0.18em] text-accent">
+              Registration
+            </p>
+            <h1 className="mt-2 font-serif text-4xl text-ink">
+              Create your account
+            </h1>
+            <p className="mt-2 text-sm leading-6 text-ink-muted">
+              Register as a student contributor to report events or as a
+              business to submit sponsorship offers.
+            </p>
+          </div>
 
-        <section className="mx-auto max-w-7xl px-5 py-16 sm:px-6 sm:py-20 lg:px-8">
-          <div className="mx-auto max-w-md">
-            {/* Heading */}
-            <div className="text-center">
-              <p className="text-sm font-semibold uppercase tracking-[0.2em] text-purple-400">
-                Join Eventify
+          <form onSubmit={handleSubmit} className="mt-7 space-y-5">
+            {/* Role Selection */}
+            <div>
+              <p className="font-mono text-xs uppercase tracking-wider text-ink-muted">
+                Create account as
               </p>
 
-              <h1 className="mt-3 text-3xl font-bold tracking-tight text-white sm:text-4xl">
-                Create your account
-              </h1>
-
-              <p className="mt-4 text-sm leading-7 text-zinc-400">
-                Join the campus event network as a student contributor or a
-                business looking to connect with college communities.
-              </p>
-            </div>
-
-            {/* Signup Card */}
-            <div className="mt-10 rounded-3xl border border-white/10 bg-white/[0.035] p-6 shadow-2xl shadow-black/20 sm:p-8">
-              <form onSubmit={handleSubmit}>
-                {/* Role Selection */}
-                <div>
-                  <label className="text-sm font-medium text-zinc-300">
-                    Create account as
-                  </label>
-
-                  <div className="mt-3 grid grid-cols-2 gap-3">
-                    {/* Student */}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setRole("student");
-                        setError("");
-                      }}
-                      className={`rounded-xl border px-4 py-4 text-left transition ${
-                        role === "student"
-                          ? "border-purple-500/50 bg-purple-500/10"
-                          : "border-white/10 bg-white/[0.025] hover:border-white/20 hover:bg-white/[0.05]"
-                      }`}
-                    >
-                      <div className="flex items-center gap-3">
-                        <div
-                          className={`flex h-9 w-9 items-center justify-center rounded-lg text-sm font-bold ${
-                            role === "student"
-                              ? "bg-purple-500/20 text-purple-300"
-                              : "bg-white/5 text-zinc-400"
-                          }`}
-                        >
-                          S
-                        </div>
-
-                        <div>
-                          <p
-                            className={`text-sm font-semibold ${
-                              role === "student"
-                                ? "text-white"
-                                : "text-zinc-300"
-                            }`}
-                          >
-                            Student
-                          </p>
-
-                          <p className="mt-0.5 text-xs text-zinc-500">
-                            Report events
-                          </p>
-                        </div>
-                      </div>
-                    </button>
-
-                    {/* Business */}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setRole("business");
-                        setError("");
-                      }}
-                      className={`rounded-xl border px-4 py-4 text-left transition ${
-                        role === "business"
-                          ? "border-purple-500/50 bg-purple-500/10"
-                          : "border-white/10 bg-white/[0.025] hover:border-white/20 hover:bg-white/[0.05]"
-                      }`}
-                    >
-                      <div className="flex items-center gap-3">
-                        <div
-                          className={`flex h-9 w-9 items-center justify-center rounded-lg text-sm font-bold ${
-                            role === "business"
-                              ? "bg-purple-500/20 text-purple-300"
-                              : "bg-white/5 text-zinc-400"
-                          }`}
-                        >
-                          B
-                        </div>
-
-                        <div>
-                          <p
-                            className={`text-sm font-semibold ${
-                              role === "business"
-                                ? "text-white"
-                                : "text-zinc-300"
-                            }`}
-                          >
-                            Business
-                          </p>
-
-                          <p className="mt-0.5 text-xs text-zinc-500">
-                            Reach students
-                          </p>
-                        </div>
-                      </div>
-                    </button>
-                  </div>
-                </div>
-
-                {/* Email */}
-                <div className="mt-6">
-                  <label
-                    htmlFor="signupEmail"
-                    className="text-sm font-medium text-zinc-300"
-                  >
-                    Email address
-                  </label>
-
-                  <input
-                    id="signupEmail"
-                    type="email"
-                    value={email}
-                    onChange={(event) => {
-                      setEmail(event.target.value);
-                      setError("");
-                    }}
-                    placeholder="you@example.com"
-                    autoComplete="email"
-                    required
-                    className="mt-2 w-full rounded-xl border border-white/10 bg-black/20 px-4 py-3.5 text-sm text-white outline-none transition placeholder:text-zinc-600 focus:border-purple-500/60 focus:bg-black/30"
-                  />
-                </div>
-
-                {/* Password */}
-                <div className="mt-5">
-                  <label
-                    htmlFor="signupPassword"
-                    className="text-sm font-medium text-zinc-300"
-                  >
-                    Password
-                  </label>
-
-                  <div className="relative mt-2">
-                    <input
-                      id="signupPassword"
-                      type={showPassword ? "text" : "password"}
-                      value={password}
-                      onChange={(event) => {
-                        setPassword(event.target.value);
-                        setError("");
-                      }}
-                      placeholder="Create a password"
-                      autoComplete="new-password"
-                      required
-                      className="w-full rounded-xl border border-white/10 bg-black/20 px-4 py-3.5 pr-20 text-sm text-white outline-none transition placeholder:text-zinc-600 focus:border-purple-500/60 focus:bg-black/30"
-                    />
-
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setShowPassword((current) => !current)
-                      }
-                      className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-zinc-400 transition hover:bg-white/5 hover:text-white"
-                    >
-                      {showPassword ? "Hide" : "Show"}
-                    </button>
-                  </div>
-                </div>
-
-                {/* Confirm Password */}
-                <div className="mt-5">
-                  <label
-                    htmlFor="confirmPassword"
-                    className="text-sm font-medium text-zinc-300"
-                  >
-                    Confirm password
-                  </label>
-
-                  <div className="relative mt-2">
-                    <input
-                      id="confirmPassword"
-                      type={showConfirmPassword ? "text" : "password"}
-                      value={confirmPassword}
-                      onChange={(event) => {
-                        setConfirmPassword(event.target.value);
-                        setError("");
-                      }}
-                      placeholder="Enter your password again"
-                      autoComplete="new-password"
-                      required
-                      className="w-full rounded-xl border border-white/10 bg-black/20 px-4 py-3.5 pr-20 text-sm text-white outline-none transition placeholder:text-zinc-600 focus:border-purple-500/60 focus:bg-black/30"
-                    />
-
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setShowConfirmPassword((current) => !current)
-                      }
-                      className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-zinc-400 transition hover:bg-white/5 hover:text-white"
-                    >
-                      {showConfirmPassword ? "Hide" : "Show"}
-                    </button>
-                  </div>
-                </div>
-
-                {/* Error */}
-                {error && (
-                  <div className="mt-5 rounded-xl border border-red-500/20 bg-red-500/10 px-4 py-3">
-                    <p className="text-sm leading-6 text-red-300">
-                      {error}
-                    </p>
-                  </div>
-                )}
-
-                {/* Submit */}
+              <div className="mt-2 grid grid-cols-2 gap-3">
                 <button
-                  type="submit"
-                  disabled={loading}
-                  className="mt-6 flex w-full items-center justify-center rounded-xl bg-purple-600 px-4 py-3.5 text-sm font-semibold text-white transition hover:bg-purple-500 disabled:cursor-not-allowed disabled:opacity-60"
+                  type="button"
+                  onClick={() => {
+                    setRole("student");
+                    setError("");
+                  }}
+                  className={`rounded-[2px] border px-4 py-3 text-left transition-colors ${
+                    role === "student"
+                      ? "border-ink bg-surface-muted"
+                      : "border-rule bg-paper hover:border-rule-hover"
+                  }`}
                 >
-                  {loading
-                    ? "Creating account..."
-                    : `Create ${
-                        role === "student" ? "Student" : "Business"
-                      } Account`}
+                  <p className="font-mono text-xs font-semibold uppercase tracking-wider text-ink">
+                    Student
+                  </p>
+                  <p className="mt-1 text-xs text-ink-muted">Report events</p>
                 </button>
-              </form>
 
-              {/* Login Link */}
-              <div className="mt-7 border-t border-white/10 pt-6 text-center">
-                <p className="text-sm text-zinc-400">
-                  Already have an account?{" "}
-                  <Link
-                    to="/login"
-                    className="font-semibold text-purple-400 transition hover:text-purple-300"
-                  >
-                    Sign in
-                  </Link>
-                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setRole("business");
+                    setError("");
+                  }}
+                  className={`rounded-[2px] border px-4 py-3 text-left transition-colors ${
+                    role === "business"
+                      ? "border-ink bg-surface-muted"
+                      : "border-rule bg-paper hover:border-rule-hover"
+                  }`}
+                >
+                  <p className="font-mono text-xs font-semibold uppercase tracking-wider text-ink">
+                    Business
+                  </p>
+                  <p className="mt-1 text-xs text-ink-muted">Reach students</p>
+                </button>
               </div>
             </div>
 
-            {/* Home */}
-            <div className="mt-6 text-center">
-              <Link
-                to="/"
-                className="text-sm text-zinc-500 transition hover:text-zinc-300"
+            {/* Email */}
+            <div>
+              <label
+                htmlFor="signupEmail"
+                className="block font-mono text-xs uppercase tracking-wider text-ink-muted"
               >
-                Back to Eventify
-              </Link>
+                Email address
+              </label>
+
+              <input
+                id="signupEmail"
+                type="email"
+                value={email}
+                onChange={(event) => {
+                  setEmail(event.target.value);
+                  setError("");
+                }}
+                placeholder="you@example.com"
+                autoComplete="email"
+                required
+                className="mt-2 w-full rounded-[2px] border border-rule bg-paper px-3.5 py-2.5 text-sm text-ink outline-none transition-colors placeholder:text-ink-muted/60 focus:border-ink"
+              />
             </div>
+
+            {/* Password */}
+            <div>
+              <label
+                htmlFor="signupPassword"
+                className="block font-mono text-xs uppercase tracking-wider text-ink-muted"
+              >
+                Password
+              </label>
+
+              <div className="relative mt-2">
+                <input
+                  id="signupPassword"
+                  type={showPassword ? "text" : "password"}
+                  value={password}
+                  onChange={(event) => {
+                    setPassword(event.target.value);
+                    setError("");
+                  }}
+                  placeholder="Create a password"
+                  autoComplete="new-password"
+                  required
+                  className="w-full rounded-[2px] border border-rule bg-paper px-3.5 py-2.5 pr-16 text-sm text-ink outline-none transition-colors placeholder:text-ink-muted/60 focus:border-ink"
+                />
+
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((current) => !current)}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 px-2 py-1 font-mono text-[11px] uppercase tracking-wider text-ink-muted hover:text-ink"
+                >
+                  {showPassword ? "Hide" : "Show"}
+                </button>
+              </div>
+            </div>
+
+            {/* Confirm Password */}
+            <div>
+              <label
+                htmlFor="confirmPassword"
+                className="block font-mono text-xs uppercase tracking-wider text-ink-muted"
+              >
+                Confirm password
+              </label>
+
+              <div className="relative mt-2">
+                <input
+                  id="confirmPassword"
+                  type={showConfirmPassword ? "text" : "password"}
+                  value={confirmPassword}
+                  onChange={(event) => {
+                    setConfirmPassword(event.target.value);
+                    setError("");
+                  }}
+                  placeholder="Enter your password again"
+                  autoComplete="new-password"
+                  required
+                  className="w-full rounded-[2px] border border-rule bg-paper px-3.5 py-2.5 pr-16 text-sm text-ink outline-none transition-colors placeholder:text-ink-muted/60 focus:border-ink"
+                />
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    setShowConfirmPassword((current) => !current)
+                  }
+                  className="absolute right-2 top-1/2 -translate-y-1/2 px-2 py-1 font-mono text-[11px] uppercase tracking-wider text-ink-muted hover:text-ink"
+                >
+                  {showConfirmPassword ? "Hide" : "Show"}
+                </button>
+              </div>
+            </div>
+
+            {error && (
+              <div className="rounded-[2px] border border-error/40 bg-error-bg px-4 py-3">
+                <p className="text-sm text-error">{error}</p>
+              </div>
+            )}
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full rounded-[2px] border border-accent bg-accent px-4 py-3 font-mono text-xs font-semibold uppercase tracking-wider text-paper transition-colors hover:border-accent-hover hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {loading
+                ? "Creating account..."
+                : `Create ${
+                    role === "student" ? "Student" : "Business"
+                  } Account`}
+            </button>
+          </form>
+
+          <div className="mt-8 border-t border-rule pt-6 text-center">
+            <p className="text-sm text-ink-muted">
+              Already have an account?{" "}
+              <Link
+                to="/login"
+                className="font-medium text-accent underline underline-offset-4 hover:text-accent-hover"
+              >
+                Sign in
+              </Link>
+            </p>
           </div>
-        </section>
+        </div>
       </main>
 
       <Footer />

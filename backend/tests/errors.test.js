@@ -1,5 +1,6 @@
 const { describe, it, before, after, mock } = require("node:test");
 const assert = require("node:assert/strict");
+const mongoose = require("mongoose");
 
 const Event = require("../models/Event");
 const {
@@ -81,5 +82,41 @@ describe("error handling and CORS", () => {
     const response = await api.request("GET", "/");
 
     assert.equal(response.headers.get("x-powered-by"), null);
+  });
+
+  it("returns 200 on GET /health when the database is connected", async () => {
+    const response = await api.request("GET", "/health");
+
+    assert.equal(response.status, 200);
+    assert.deepEqual(response.data, { status: "ok", db: "connected" });
+  });
+
+  it("returns 503 on GET /health when the database is disconnected", async () => {
+    const proto = Object.getPrototypeOf(mongoose.connection);
+    const originalDescriptor =
+      Object.getOwnPropertyDescriptor(mongoose.connection, "readyState") ||
+      Object.getOwnPropertyDescriptor(proto, "readyState");
+
+    Object.defineProperty(mongoose.connection, "readyState", {
+      configurable: true,
+      get: () => 0,
+    });
+
+    try {
+      const response = await api.request("GET", "/health");
+
+      assert.equal(response.status, 503);
+      assert.deepEqual(response.data, { status: "degraded", db: "disconnected" });
+    } finally {
+      if (Object.prototype.hasOwnProperty.call(mongoose.connection, "readyState")) {
+        delete mongoose.connection.readyState;
+      }
+      if (
+        originalDescriptor &&
+        !Object.getOwnPropertyDescriptor(proto, "readyState")
+      ) {
+        Object.defineProperty(mongoose.connection, "readyState", originalDescriptor);
+      }
+    }
   });
 });

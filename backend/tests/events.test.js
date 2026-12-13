@@ -347,3 +347,82 @@ describe("concurrent event submissions", () => {
     assert.equal(await profilePoints(api, student), 50);
   });
 });
+
+describe("daily report cap", () => {
+  let api;
+
+  before(async () => {
+    await startDatabase();
+    api = await startServer({ config: { maxDailyReports: 5 } });
+  });
+
+  after(async () => {
+    await api.close();
+    await stopDatabase();
+  });
+
+  beforeEach(clearDatabase);
+
+  it("blocks the (N+1)th distinct event report in the same UTC day with 429", async () => {
+    const student = await createAccount(api, "student");
+    const otherStudent = await createAccount(api, "student");
+
+    for (let i = 1; i <= 5; i++) {
+      const response = await api.request("POST", "/add-event", {
+        token: student.token,
+        body: eventBody({ eventName: `Daily Event ${i}` }),
+      });
+      assert.equal(response.status, 201);
+    }
+
+    const blocked = await api.request("POST", "/add-event", {
+      token: student.token,
+      body: eventBody({ eventName: "Daily Event 6" }),
+    });
+
+    assert.equal(blocked.status, 429);
+    assert.equal(
+      blocked.data.message,
+      "Daily event report limit reached. Please try again tomorrow."
+    );
+    assert.equal(await Event.countDocuments(), 5);
+
+    const otherResponse = await api.request("POST", "/add-event", {
+      token: otherStudent.token,
+      body: eventBody({ eventName: "Daily Event 6" }),
+    });
+    assert.equal(otherResponse.status, 201);
+    assert.equal(await Event.countDocuments(), 6);
+  });
+
+  it("does not count reports submitted on previous UTC days toward today's cap", async () => {
+    const student = await createAccount(api, "student");
+    const now = new Date();
+    const yesterday = new Date(
+      Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - 1, 12)
+    );
+
+    await Event.create({
+      collegeName: "Past Reporter College",
+      eventName: "Yesterday Submission",
+      collegeKey: "past reporter college",
+      eventKey: "yesterday submission",
+      date: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 10)),
+      submissions: [{ user: student.id, reportedAt: yesterday }],
+    });
+
+    for (let i = 1; i <= 5; i++) {
+      const response = await api.request("POST", "/add-event", {
+        token: student.token,
+        body: eventBody({ eventName: `Today Event ${i}` }),
+      });
+      assert.equal(response.status, 201);
+    }
+
+    const sixthToday = await api.request("POST", "/add-event", {
+      token: student.token,
+      body: eventBody({ eventName: "Today Event 6" }),
+    });
+    assert.equal(sixthToday.status, 429);
+  });
+});

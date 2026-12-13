@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
 import Navbar from "../components/layout/Navbar";
 import Footer from "../components/layout/Footer";
+import { ProfileSkeleton } from "../components/ui/Skeleton";
 import API_URL from "../services/api";
 import {
   authHeaders,
@@ -11,15 +12,17 @@ import {
 } from "../utils/auth";
 
 function Profile() {
+  const navigate = useNavigate();
   const [profile, setProfile] = useState(null);
 
-  // Read once on first render (no effect needed)
   const [storedUser] = useState(() => getStoredUser());
   const userEmail = storedUser?.email || "";
   const role = storedUser?.role || "";
 
   const [loading, setLoading] = useState(Boolean(storedUser));
   const [error, setError] = useState("");
+  const [loggingOutAll, setLoggingOutAll] = useState(false);
+  const [logoutError, setLogoutError] = useState("");
 
   useEffect(() => {
     if (!userEmail) {
@@ -31,8 +34,6 @@ function Profile() {
         setLoading(true);
         setError("");
 
-        // The server identifies the account from the token, so one user can
-        // no longer load another user's profile by changing the URL.
         const response = await fetch(`${API_URL}/profile/me`, {
           headers: authHeaders(),
         });
@@ -44,18 +45,14 @@ function Profile() {
         }
 
         if (!response.ok) {
-          throw new Error(
-            data.message || "Unable to load profile."
-          );
+          throw new Error(data.message || "Unable to load profile.");
         }
 
         setProfile(data);
       } catch (error) {
         console.error("Profile loading error:", error);
-
         setError(
-          error.message ||
-            "We couldn't load your profile right now."
+          error.message || "We couldn't load your profile right now."
         );
       } finally {
         setLoading(false);
@@ -69,56 +66,70 @@ function Profile() {
     if (!Array.isArray(profile?.events)) {
       return [];
     }
-
     return profile.events;
   }, [profile]);
 
+  const handleLogoutAll = async () => {
+    try {
+      setLoggingOutAll(true);
+      setLogoutError("");
+
+      const response = await fetch(`${API_URL}/logout-all`, {
+        method: "POST",
+        headers: authHeaders(),
+      });
+
+      const data = await response.json().catch(() => ({}));
+
+      if (response.ok || response.status === 401) {
+        handleUnauthorized();
+        navigate("/login");
+        return;
+      }
+
+      throw new Error(data.message || "Unable to log out of all devices.");
+    } catch (err) {
+      console.error("Logout all error:", err);
+      setLogoutError(
+        err.message || "We couldn't log out of all devices right now."
+      );
+    } finally {
+      setLoggingOutAll(false);
+    }
+  };
+
   if (!userEmail) {
     return (
-      <div className="min-h-screen text-white">
+      <div className="min-h-screen bg-paper text-ink">
         <Navbar />
 
-        <main className="relative overflow-hidden">
-          <div className="pointer-events-none absolute left-1/2 top-20 -z-10 h-[450px] w-[650px] -translate-x-1/2 rounded-full bg-purple-700/10 blur-[130px]" />
-
-          <section className="mx-auto flex min-h-[65vh] max-w-7xl items-center justify-center px-5 py-16 sm:px-6 lg:px-8">
-            <div className="w-full max-w-lg rounded-3xl border border-white/10 bg-white/[0.035] p-8 text-center shadow-2xl shadow-black/20">
-              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-purple-500/20 bg-purple-500/10">
-                <span className="text-lg font-bold text-purple-300">
-                  E
-                </span>
-              </div>
-
-              <p className="mt-6 text-sm font-semibold uppercase tracking-[0.2em] text-purple-400">
-                Account required
-              </p>
-
-              <h1 className="mt-3 text-3xl font-bold text-white">
-                Sign in to view your profile
-              </h1>
-
-              <p className="mt-4 text-sm leading-7 text-zinc-400">
-                Your Eventify profile contains your account information,
-                contribution points and activity.
-              </p>
-
-              <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center">
-                <Link
-                  to="/login"
-                  className="rounded-xl bg-purple-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-purple-500"
-                >
-                  Login
-                </Link>
-
-                <Link
-                  to="/signup"
-                  className="rounded-xl border border-white/10 bg-white/5 px-6 py-3 text-sm font-semibold text-zinc-300 transition hover:border-white/20 hover:bg-white/10 hover:text-white"
-                >
-                  Create Account
-                </Link>
-              </div>
+        <main className="mx-auto flex min-h-[70vh] max-w-6xl items-center justify-center px-4 py-14 sm:px-6 lg:px-8">
+          <div className="w-full max-w-lg border border-rule bg-surface p-8 text-center">
+            <p className="font-mono text-xs uppercase tracking-[0.18em] text-accent">
+              Account Required
+            </p>
+            <h1 className="mt-3 font-serif text-4xl text-ink">
+              Sign in to view your profile
+            </h1>
+            <p className="mt-3 text-sm leading-6 text-ink-muted">
+              Your Eventify profile shows your account details, contribution
+              points, and submitted activity.
+            </p>
+            <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
+              <Link
+                to="/login"
+                className="rounded-[2px] border border-accent bg-accent px-5 py-2.5 font-mono text-xs font-semibold uppercase tracking-wider text-paper transition-colors hover:border-accent-hover hover:bg-accent-hover"
+              >
+                Login
+              </Link>
+              <Link
+                to="/signup"
+                className="rounded-[2px] border border-rule bg-paper px-5 py-2.5 font-mono text-xs uppercase tracking-wider text-ink transition-colors hover:border-rule-hover"
+              >
+                Create Account
+              </Link>
             </div>
-          </section>
+          </div>
         </main>
 
         <Footer />
@@ -127,39 +138,30 @@ function Profile() {
   }
 
   return (
-    <div className="min-h-screen text-white">
+    <div className="min-h-screen bg-paper text-ink">
       <Navbar />
 
-      <main className="relative overflow-hidden">
-        {/* Background glow */}
-        <div className="pointer-events-none absolute left-1/2 top-10 -z-10 h-[600px] w-[900px] -translate-x-1/2 rounded-full bg-purple-700/10 blur-[150px]" />
-
-        {/* Page Heading */}
-        <section className="mx-auto max-w-7xl px-5 pb-8 pt-16 sm:px-6 sm:pt-20 lg:px-8">
-          <div className="mx-auto max-w-5xl">
-            <p className="text-sm font-semibold uppercase tracking-[0.2em] text-purple-400">
+      <main>
+        <section className="border-b border-rule bg-paper">
+          <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 sm:py-12 lg:px-8">
+            <p className="font-mono text-xs uppercase tracking-[0.18em] text-accent">
               My Eventify
             </p>
-
-            <h1 className="mt-3 text-3xl font-bold tracking-tight text-white sm:text-5xl">
-              Your contribution dashboard
+            <h1 className="mt-2 font-serif text-4xl text-ink sm:text-5xl">
+              Account Ledger
             </h1>
-
-            <p className="mt-4 max-w-2xl text-sm leading-7 text-zinc-400 sm:text-base">
-              View your Eventify account, contribution activity and
-              participation across campus events.
+            <p className="mt-2 text-sm leading-6 text-ink-muted sm:text-base">
+              Review your verified account status, contribution totals, and
+              active sessions.
             </p>
           </div>
         </section>
 
-        {/* Profile Content */}
-        <section className="mx-auto max-w-7xl px-5 pb-20 sm:px-6 lg:px-8">
-          <div className="mx-auto max-w-5xl">
-            {loading && <LoadingState />}
+        <section className="py-10 sm:py-14">
+          <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
+            {loading && <ProfileSkeleton />}
 
-            {!loading && error && (
-              <ErrorState message={error} />
-            )}
+            {!loading && error && <ErrorState message={error} />}
 
             {!loading && !error && profile && (
               <>
@@ -167,6 +169,9 @@ function Profile() {
                   profile={profile}
                   role={role}
                   eventCount={events.length}
+                  onLogoutAll={handleLogoutAll}
+                  loggingOutAll={loggingOutAll}
+                  logoutError={logoutError}
                 />
 
                 {role === "student" ? (
@@ -185,66 +190,65 @@ function Profile() {
   );
 }
 
-function ProfileHeader({ profile, role, eventCount }) {
-  const initials = getInitials(profile.email);
-
+function ProfileHeader({
+  profile,
+  role,
+  eventCount,
+  onLogoutAll,
+  loggingOutAll,
+  logoutError,
+}) {
   return (
-    <div className="overflow-hidden rounded-3xl border border-white/10 bg-white/[0.035] shadow-2xl shadow-black/20">
-      {/* Main account information */}
+    <div className="border border-rule bg-surface">
       <div className="p-6 sm:p-8">
         <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-center">
-          <div className="flex min-w-0 items-center gap-4">
-            {/* Avatar */}
-            <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border border-purple-500/25 bg-purple-500/10 text-xl font-bold text-purple-300 sm:h-20 sm:w-20 sm:text-2xl">
-              {initials}
-            </div>
+          <div className="min-w-0">
+            <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-accent">
+              Verified Account
+            </p>
 
-            <div className="min-w-0">
-              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-purple-400">
-                Eventify account
-              </p>
+            <h2 className="mt-2 break-all font-serif text-3xl text-ink sm:text-4xl">
+              {profile.email}
+            </h2>
 
-              <h2 className="mt-2 break-all text-xl font-semibold text-white sm:text-2xl">
-                {profile.email}
-              </h2>
-
-              <div className="mt-3 inline-flex rounded-lg border border-white/10 bg-white/5 px-3 py-1.5">
-                <span className="text-xs font-semibold capitalize text-zinc-300">
-                  {role || "User"} Account
-                </span>
-              </div>
-            </div>
+            <span className="mt-3 inline-block rounded-[2px] border border-rule bg-paper px-2.5 py-1 font-mono text-[11px] font-medium uppercase tracking-wider text-ink-muted">
+              {role || "User"} Account
+            </span>
           </div>
 
-          <Link
-            to={role === "business" ? "/submit-offer" : "/submit-event"}
-            className="inline-flex shrink-0 items-center justify-center rounded-xl bg-purple-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-purple-500"
-          >
-            {role === "business"
-              ? "Create an Offer"
-              : "Submit an Event"}
-          </Link>
+          <div className="flex flex-col gap-2.5 sm:items-end">
+            <Link
+              to={role === "business" ? "/submit-offer" : "/submit-event"}
+              className="inline-flex shrink-0 items-center justify-center rounded-[2px] border border-accent bg-accent px-5 py-2.5 font-mono text-xs font-semibold uppercase tracking-wider text-paper transition-colors hover:border-accent-hover hover:bg-accent-hover"
+            >
+              {role === "business" ? "Create an Offer" : "Submit an Event"}
+            </Link>
+
+            <button
+              type="button"
+              onClick={onLogoutAll}
+              disabled={loggingOutAll}
+              className="inline-flex shrink-0 items-center justify-center rounded-[2px] border border-error/50 bg-paper px-4 py-2 font-mono text-xs uppercase tracking-wider text-error transition-colors hover:border-error hover:bg-error-bg disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {loggingOutAll ? "Logging out..." : "Log out of all devices"}
+            </button>
+          </div>
         </div>
+
+        {logoutError && (
+          <div className="mt-5 rounded-[2px] border border-error/40 bg-error-bg px-4 py-3">
+            <p className="text-sm text-error">{logoutError}</p>
+          </div>
+        )}
       </div>
 
-      {/* Stats */}
-      <div className="grid border-t border-white/10 sm:grid-cols-2">
-        <ProfileStat
-          label="Total points"
-          value={profile.points ?? 0}
-        />
+      {/* Ledger Totals */}
+      <div className="grid border-t border-rule sm:grid-cols-2">
+        <ProfileStat label="Total points" value={profile.points ?? 0} />
 
         <ProfileStat
-          label={
-            role === "student"
-              ? "Events reported"
-              : "Account type"
-          }
-          value={
-            role === "student"
-              ? eventCount
-              : "Business"
-          }
+          label={role === "student" ? "Events reported" : "Account type"}
+          value={role === "student" ? eventCount : "Business"}
           border
         />
       </div>
@@ -255,17 +259,14 @@ function ProfileHeader({ profile, role, eventCount }) {
 function ProfileStat({ label, value, border = false }) {
   return (
     <div
-      className={`px-6 py-6 sm:px-8 ${
-        border
-          ? "border-t border-white/10 sm:border-l sm:border-t-0"
-          : ""
+      className={`px-6 py-5 sm:px-8 ${
+        border ? "border-t border-rule sm:border-l sm:border-t-0" : ""
       }`}
     >
-      <p className="text-xs font-semibold uppercase tracking-[0.16em] text-zinc-600">
+      <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-ink-muted">
         {label}
       </p>
-
-      <p className="mt-2 text-2xl font-bold text-white sm:text-3xl">
+      <p className="mt-1.5 font-serif text-4xl tabular-nums text-ink">
         {value}
       </p>
     </div>
@@ -275,52 +276,40 @@ function ProfileStat({ label, value, border = false }) {
 function StudentActivity({ events }) {
   return (
     <section className="mt-10">
-      <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+      <div className="mb-5 flex flex-col justify-between gap-3 border-b border-rule pb-4 sm:flex-row sm:items-end">
         <div>
-          <p className="text-sm font-semibold uppercase tracking-[0.18em] text-purple-400">
-            My activity
+          <p className="font-mono text-xs uppercase tracking-[0.16em] text-accent">
+            My Activity
           </p>
-
-          <h2 className="mt-2 text-2xl font-semibold text-white">
+          <h2 className="mt-1 font-serif text-3xl text-ink">
             Submitted Events
           </h2>
-
-          <p className="mt-2 text-sm text-zinc-500">
-            Events you have reported to the Eventify community.
-          </p>
         </div>
 
         <Link
           to="/submit-event"
-          className="inline-flex items-center justify-center rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm font-medium text-zinc-300 transition hover:border-white/20 hover:bg-white/10 hover:text-white"
+          className="inline-flex items-center justify-center rounded-[2px] border border-rule bg-surface px-4 py-2 font-mono text-xs uppercase tracking-wider text-ink transition-colors hover:border-rule-hover"
         >
           Submit Event
         </Link>
       </div>
 
       {events.length > 0 ? (
-        <div className="grid gap-5 md:grid-cols-2">
+        <div className="divide-y divide-rule border border-rule bg-surface">
           {events.map((event, index) => (
-            <ProfileEventCard
-              key={event._id || index}
-              event={event}
-            />
+            <ProfileEventRow key={event._id || index} event={event} />
           ))}
         </div>
       ) : (
-        <div className="rounded-3xl border border-white/10 bg-white/[0.035] px-6 py-14 text-center">
-          <p className="text-lg font-semibold text-white">
-            No events reported yet
+        <div className="border border-rule bg-surface px-6 py-12 text-center">
+          <p className="font-serif text-2xl text-ink">No events reported yet</p>
+          <p className="mx-auto mt-2 max-w-md text-sm text-ink-muted">
+            When you report an event, it will appear here as part of your
+            contribution history.
           </p>
-
-          <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-zinc-500">
-            When you report an event, it will appear here as part of
-            your Eventify contribution history.
-          </p>
-
           <Link
             to="/submit-event"
-            className="mt-6 inline-flex rounded-xl bg-purple-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-purple-500"
+            className="mt-5 inline-block rounded-[2px] border border-accent bg-accent px-5 py-2.5 font-mono text-xs font-semibold uppercase tracking-wider text-paper transition-colors hover:border-accent-hover hover:bg-accent-hover"
           >
             Report Your First Event
           </Link>
@@ -330,71 +319,56 @@ function StudentActivity({ events }) {
   );
 }
 
-function ProfileEventCard({ event }) {
+function ProfileEventRow({ event }) {
   const items = normalizeItems(event.itemsNeeded);
+  const formattedDate = event.date
+    ? String(event.date).slice(0, 10)
+    : "Date not specified";
 
   return (
-    <article className="group flex flex-col rounded-2xl border border-white/10 bg-white/[0.035] p-5 transition hover:-translate-y-1 hover:border-purple-500/20 hover:bg-white/[0.05] sm:p-6">
-      <div>
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-purple-400">
-          Submitted event
-        </p>
+    <article className="flex flex-col justify-between gap-4 p-5 sm:flex-row sm:items-center sm:p-6">
+      <div className="min-w-0">
+        <div className="flex flex-wrap items-center gap-2.5 font-mono text-[11px] uppercase tracking-wider text-ink-muted">
+          <span>{formattedDate}</span>
+          {typeof event.pointsEarned === "number" && (
+            <>
+              <span aria-hidden="true">/</span>
+              <span className="font-semibold text-accent">
+                +{event.pointsEarned} pts
+              </span>
+            </>
+          )}
+        </div>
 
-        <h3 className="mt-3 text-lg font-semibold text-white">
+        <h3 className="mt-1.5 font-serif text-2xl text-ink">
           {event.eventName || "Unnamed Event"}
         </h3>
 
-        <p className="mt-2 text-sm leading-6 text-zinc-500">
+        <p className="mt-0.5 text-sm text-ink-muted">
           {event.collegeName || "College not specified"}
         </p>
-      </div>
-
-      <div className="mt-5 border-t border-white/5 pt-5">
-        <div className="flex items-center justify-between gap-4">
-          <span className="text-xs text-zinc-600">
-            Event date
-          </span>
-
-          <span className="text-sm font-medium text-zinc-300">
-            {formatDate(event.date)}
-          </span>
-        </div>
 
         {items.length > 0 && (
-          <div className="mt-5">
-            <p className="text-xs text-zinc-600">
-              Event requirements
-            </p>
-
-            <div className="mt-3 flex flex-wrap gap-2">
-              {items.slice(0, 4).map((item, index) => (
-                <span
-                  key={`${item}-${index}`}
-                  className="rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1.5 text-xs text-zinc-400"
-                >
-                  {item}
-                </span>
-              ))}
-
-              {items.length > 4 && (
-                <span className="rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1.5 text-xs text-zinc-500">
-                  +{items.length - 4} more
-                </span>
-              )}
-            </div>
+          <div className="mt-3 flex flex-wrap gap-1.5">
+            {items.slice(0, 4).map((item, index) => (
+              <span
+                key={`${item}-${index}`}
+                className="rounded-[2px] border border-rule bg-paper px-2 py-0.5 font-mono text-[11px] text-ink-muted"
+              >
+                {item}
+              </span>
+            ))}
           </div>
         )}
       </div>
 
       {event._id && (
-        <div className="mt-auto pt-6">
-          <Link
-            to={`/events/${event._id}`}
-            className="inline-flex text-sm font-semibold text-purple-400 transition group-hover:text-purple-300"
-          >
-            View Event
-          </Link>
-        </div>
+        <Link
+          to={`/events/${event._id}`}
+          className="shrink-0 font-mono text-xs uppercase tracking-wider text-ink underline underline-offset-4 hover:text-accent"
+        >
+          View Event
+        </Link>
       )}
     </article>
   );
@@ -403,62 +377,25 @@ function ProfileEventCard({ event }) {
 function BusinessActivity({ offers }) {
   return (
     <section className="mt-10">
-      <div>
-        <p className="text-sm font-semibold uppercase tracking-[0.18em] text-purple-400">
-          Business activity
+      <div className="mb-5 border-b border-rule pb-4">
+        <p className="font-mono text-xs uppercase tracking-[0.16em] text-accent">
+          Business Activity
         </p>
-
-        <h2 className="mt-2 text-2xl font-semibold text-white">
-          Connect with upcoming events
+        <h2 className="mt-1 font-serif text-3xl text-ink">
+          Your offers ({offers.length})
         </h2>
       </div>
 
-      <div className="mt-6 grid gap-5 md:grid-cols-2">
-        {/* Create Offer */}
-        <div className="rounded-3xl border border-purple-500/15 bg-purple-500/[0.06] p-6">
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-purple-400">
-            Business offers
-          </p>
-
-          <h3 className="mt-3 text-xl font-semibold text-white">
-            Create an event-specific offer
-          </h3>
-
-          <p className="mt-3 text-sm leading-7 text-zinc-400">
-            Browse available campus events and create offers that are
-            relevant to students attending them.
-          </p>
-
-          <Link
-            to="/submit-offer"
-            className="mt-6 inline-flex rounded-xl bg-purple-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-purple-500"
-          >
-            Submit an Offer
-          </Link>
-        </div>
-
-        {/* Offers created by this business account */}
-        <div className="rounded-3xl border border-white/10 bg-white/[0.035] p-6">
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-zinc-500">
-            Offer history
-          </p>
-
-          <h3 className="mt-3 text-xl font-semibold text-white">
-            Your offers ({offers.length})
-          </h3>
-
+      <div className="grid gap-6 md:grid-cols-[1fr_280px]">
+        <div className="border border-rule bg-surface">
           {offers.length > 0 ? (
-            <ul className="mt-4 space-y-3">
+            <ul className="divide-y divide-rule">
               {offers.map((offer) => (
-                <li
-                  key={offer._id}
-                  className="rounded-xl border border-white/10 bg-black/20 px-4 py-3"
-                >
-                  <p className="text-sm font-medium text-zinc-200">
+                <li key={offer._id} className="p-5">
+                  <p className="text-sm font-medium text-ink">
                     {offer.offerDetails}
                   </p>
-
-                  <p className="mt-1 text-xs text-zinc-500">
+                  <p className="mt-1.5 font-mono text-xs text-ink-muted">
                     {offer.event
                       ? `${offer.event.eventName} · ${offer.event.collegeName}`
                       : "Event unavailable"}
@@ -467,49 +404,52 @@ function BusinessActivity({ offers }) {
               ))}
             </ul>
           ) : (
-            <p className="mt-3 text-sm leading-7 text-zinc-500">
-              Offers you submit will appear here.
-            </p>
+            <div className="px-6 py-10 text-center">
+              <p className="text-sm text-ink-muted">
+                Offers you submit will appear here.
+              </p>
+            </div>
           )}
-
-          <Link
-            to="/"
-            className="mt-6 inline-flex rounded-xl border border-white/10 bg-white/5 px-5 py-3 text-sm font-medium text-zinc-300 transition hover:border-white/20 hover:bg-white/10 hover:text-white"
-          >
-            Browse Events
-          </Link>
         </div>
+
+        <aside className="h-fit border border-rule bg-surface p-5">
+          <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-accent">
+            Sponsor Events
+          </p>
+          <h3 className="mt-1.5 font-serif text-2xl text-ink">
+            Connect with upcoming campus events
+          </h3>
+          <p className="mt-2 text-sm leading-6 text-ink-muted">
+            Browse active student filings and publish a relevant offer.
+          </p>
+          <div className="mt-5 flex flex-col gap-2.5">
+            <Link
+              to="/submit-offer"
+              className="rounded-[2px] border border-accent bg-accent px-4 py-2.5 text-center font-mono text-xs font-semibold uppercase tracking-wider text-paper transition-colors hover:border-accent-hover hover:bg-accent-hover"
+            >
+              Submit an Offer
+            </Link>
+            <Link
+              to="/"
+              className="rounded-[2px] border border-rule bg-paper px-4 py-2.5 text-center font-mono text-xs uppercase tracking-wider text-ink transition-colors hover:border-rule-hover"
+            >
+              Browse Events
+            </Link>
+          </div>
+        </aside>
       </div>
     </section>
   );
 }
 
-function LoadingState() {
-  return (
-    <div className="rounded-3xl border border-white/10 bg-white/[0.035] px-6 py-20 text-center">
-      <div className="mx-auto h-8 w-8 animate-spin rounded-full border-2 border-white/10 border-t-purple-500" />
-
-      <p className="mt-4 text-sm text-zinc-500">
-        Loading your profile...
-      </p>
-    </div>
-  );
-}
-
 function ErrorState({ message }) {
   return (
-    <div className="rounded-3xl border border-red-500/20 bg-red-500/[0.06] px-6 py-14 text-center">
-      <p className="text-lg font-semibold text-red-200">
-        Unable to load profile
-      </p>
-
-      <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-red-300/70">
-        {message}
-      </p>
-
+    <div className="border border-error/40 bg-error-bg px-6 py-10 text-center">
+      <p className="font-serif text-2xl text-error">Unable to load profile</p>
+      <p className="mx-auto mt-2 max-w-md text-sm text-error">{message}</p>
       <Link
         to="/"
-        className="mt-6 inline-flex rounded-xl border border-white/10 bg-white/5 px-5 py-3 text-sm font-medium text-zinc-300 transition hover:bg-white/10 hover:text-white"
+        className="mt-5 inline-block rounded-[2px] border border-rule bg-paper px-4 py-2 font-mono text-xs uppercase tracking-wider text-ink transition-colors hover:border-rule-hover"
       >
         Return Home
       </Link>
@@ -519,57 +459,15 @@ function ErrorState({ message }) {
 
 function normalizeItems(itemsNeeded) {
   if (Array.isArray(itemsNeeded)) {
-    return itemsNeeded
-      .map((item) => String(item).trim())
-      .filter(Boolean);
+    return itemsNeeded.map((item) => String(item).trim()).filter(Boolean);
   }
-
   if (typeof itemsNeeded === "string") {
     return itemsNeeded
       .split(",")
       .map((item) => item.trim())
       .filter(Boolean);
   }
-
   return [];
-}
-
-function formatDate(date) {
-  if (!date) {
-    return "Date not specified";
-  }
-
-  const parsedDate = new Date(date);
-
-  if (Number.isNaN(parsedDate.getTime())) {
-    return date;
-  }
-
-  return parsedDate.toLocaleDateString("en-IN", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  });
-}
-
-function getInitials(email) {
-  if (!email) {
-    return "E";
-  }
-
-  const username = email.split("@")[0];
-
-  const parts = username
-    .split(/[._\-\s]+/)
-    .filter(Boolean);
-
-  if (parts.length >= 2) {
-    return (
-      parts[0][0] + parts[1][0]
-    ).toUpperCase();
-  }
-
-  return username.slice(0, 2).toUpperCase();
 }
 
 export default Profile;

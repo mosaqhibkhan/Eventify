@@ -56,7 +56,7 @@ describe("Submit Offer page", () => {
 
     expect(await screen.findByText("Offer submitted successfully")).toBeTruthy();
 
-    expect(String(fetchMock.mock.calls[0][0])).toContain("/events?limit=50");
+    expect(String(fetchMock.mock.calls[0][0])).toContain("/events?limit=50&upcoming=true");
 
     const [, options] = fetchMock.mock.calls.find(([url]) => String(url).includes("/add-offer"));
     expect(options.headers.Authorization).toBe(`Bearer ${token}`);

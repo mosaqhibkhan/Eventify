@@ -37,17 +37,28 @@ function paginationMeta(page, limit, total) {
   };
 }
 
-/* GET /events?page=&limit=&search= */
+/* GET /events?page=&limit=&search=&upcoming= */
 async function listEvents(req, res) {
-  const { page, limit, search } = validatePagination(req.query, {
+  const { page, limit, search, upcoming } = validatePagination(req.query, {
     defaultLimit: 12,
     maxLimit: 50,
+    allowUpcoming: true,
   });
 
-  // Search matches the college name, case-insensitively, as the home page always did
-  const filter = search
-    ? { collegeKey: { $regex: escapeRegex(toKey(search)) } }
-    : {};
+  const filter = {};
+
+  // Anchored prefix match allows MongoDB to use the collegeKey index
+  if (search) {
+    filter.collegeKey = { $regex: `^${escapeRegex(toKey(search))}` };
+  }
+
+  if (upcoming) {
+    const now = new Date();
+    const startOfTodayUtc = new Date(
+      Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())
+    );
+    filter.date = { $gte: startOfTodayUtc };
+  }
 
   const [events, total] = await Promise.all([
     Event.aggregate([
@@ -117,6 +128,28 @@ function reportMessage(position, reward, created) {
 async function reportEvent(req, res) {
   const input = validateEventSubmission(req.body);
   const userId = new mongoose.Types.ObjectId(req.user.id);
+
+  const maxDailyReports = req.app.locals.config?.maxDailyReports ?? 5;
+  const now = new Date();
+  const startOfTodayUtc = new Date(
+    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())
+  );
+
+  const dailyReports = await Event.countDocuments({
+    submissions: {
+      $elemMatch: {
+        user: userId,
+        reportedAt: { $gte: startOfTodayUtc },
+      },
+    },
+  });
+
+  if (dailyReports >= maxDailyReports) {
+    throw new AppError(
+      429,
+      "Daily event report limit reached. Please try again tomorrow."
+    );
+  }
 
   const identity = {
     collegeKey: toKey(input.collegeName),

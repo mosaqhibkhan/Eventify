@@ -1,4 +1,5 @@
 const express = require("express");
+const mongoose = require("mongoose");
 
 const auth = require("../controllers/auth.controller");
 const events = require("../controllers/events.controller");
@@ -11,13 +12,22 @@ const { requireAuth, requireRole } = require("../middleware/auth");
 function createRouter(limiters) {
   const router = express.Router();
 
-  router.get("/", (req, res) => {
+  router.get("/", (_req, res) => {
     res.send("Eventify backend running");
+  });
+
+  router.get("/health", (_req, res) => {
+    if (mongoose.connection.readyState === 1) {
+      return res.status(200).json({ status: "ok", db: "connected" });
+    }
+
+    return res.status(503).json({ status: "degraded", db: "disconnected" });
   });
 
   // Authentication
   router.post("/signup", limiters.signup, auth.signup);
   router.post("/login", limiters.login, auth.login);
+  router.post("/logout-all", requireAuth, auth.logoutAll);
 
   // Events (public reads)
   router.get("/events", events.listEvents);

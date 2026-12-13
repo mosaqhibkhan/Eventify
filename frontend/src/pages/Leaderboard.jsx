@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 
 import Navbar from "../components/layout/Navbar";
 import Footer from "../components/layout/Footer";
+import { LeaderboardSkeleton } from "../components/ui/Skeleton";
 import API_URL from "../services/api";
 
 function Leaderboard() {
@@ -17,26 +18,18 @@ function Leaderboard() {
         setLoading(true);
         setError("");
 
-        const response = await fetch(
-          // Paginated on the server; 100 events is the maximum page size
-          `${API_URL}/event-leaderboard?limit=100`
-        );
-
+        const response = await fetch(`${API_URL}/event-leaderboard?limit=100`);
         const data = await response.json();
 
         if (!response.ok) {
-          throw new Error(
-            data.message || "Unable to load leaderboard."
-          );
+          throw new Error(data.message || "Unable to load leaderboard.");
         }
 
         setEvents(Array.isArray(data.events) ? data.events : []);
       } catch (error) {
         console.error("Leaderboard loading error:", error);
-
         setError(
-          error.message ||
-            "We couldn't load the leaderboard right now."
+          error.message || "We couldn't load the leaderboard right now."
         );
       } finally {
         setLoading(false);
@@ -54,26 +47,17 @@ function Leaderboard() {
     }
 
     return events.filter((event) => {
-      const eventName =
-        event.eventName?.toLowerCase() || "";
+      const eventName = event.eventName?.toLowerCase() || "";
+      const collegeName = event.collegeName?.toLowerCase() || "";
 
-      const collegeName =
-        event.collegeName?.toLowerCase() || "";
-
-      return (
-        eventName.includes(query) ||
-        collegeName.includes(query)
-      );
+      return eventName.includes(query) || collegeName.includes(query);
     });
   }, [events, search]);
 
   const totalReporters = useMemo(() => {
     return events.reduce((total, event) => {
       return (
-        total +
-        (Array.isArray(event.leaderboard)
-          ? event.leaderboard.length
-          : 0)
+        total + (Array.isArray(event.leaderboard) ? event.leaderboard.length : 0)
       );
     }, 0);
   }, [events]);
@@ -81,192 +65,177 @@ function Leaderboard() {
   const activeEvents = useMemo(() => {
     return events.filter(
       (event) =>
-        Array.isArray(event.leaderboard) &&
-        event.leaderboard.length > 0
+        Array.isArray(event.leaderboard) && event.leaderboard.length > 0
     ).length;
   }, [events]);
 
   return (
-    <div className="min-h-screen text-white">
+    <div className="min-h-screen bg-paper text-ink">
       <Navbar />
 
-      <main className="relative overflow-hidden">
-        {/* Background glow */}
-        <div className="pointer-events-none absolute left-1/2 top-10 -z-10 h-[600px] w-[900px] -translate-x-1/2 rounded-full bg-purple-700/10 blur-[150px]" />
-
-        {/* Hero */}
-        <section className="mx-auto max-w-7xl px-5 pb-10 pt-16 sm:px-6 sm:pt-20 lg:px-8">
-          <div className="mx-auto max-w-3xl text-center">
-            <p className="text-sm font-semibold uppercase tracking-[0.2em] text-purple-400">
-              Top contributors
+      <main>
+        {/* Editorial Header & Reward Schedule */}
+        <section className="border-b border-rule bg-paper">
+          <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
+            <p className="font-mono text-xs uppercase tracking-[0.18em] text-accent">
+              Contributor Ledger
             </p>
 
-            <h1 className="mt-3 text-3xl font-bold tracking-tight text-white sm:text-5xl">
-              Recognizing students who report first
+            <h1 className="mt-2.5 font-serif text-4xl leading-tight text-ink sm:text-5xl">
+              Recognizing students who report first.
             </h1>
 
-            <p className="mx-auto mt-5 max-w-2xl text-sm leading-7 text-zinc-400 sm:text-base">
-              Students earn points by discovering and reporting campus
-              events early. Each event highlights its first three
-              contributors.
+            <p className="mt-3 max-w-2xl text-sm leading-6 text-ink-muted sm:text-base">
+              Each campus event credits its first three verified student
+              contributors. Reporter identities remain masked in public listings.
             </p>
-          </div>
 
-          {/* Reward Summary */}
-          <div className="mx-auto mt-10 grid max-w-3xl gap-3 sm:grid-cols-3">
-            <RewardCard
-              position="1st reporter"
-              points="50"
-              featured
-            />
-
-            <RewardCard
-              position="2nd reporter"
-              points="30"
-            />
-
-            <RewardCard
-              position="3rd reporter"
-              points="20"
-            />
+            {/* Hairline Reward Schedule Bar */}
+            <div className="mt-8 grid divide-y divide-rule border border-rule bg-surface sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+              <div className="flex items-center justify-between px-4 py-3 sm:block">
+                <p className="font-mono text-[11px] uppercase tracking-wider text-ink-muted">
+                  1st reporter
+                </p>
+                <p className="font-mono text-lg font-semibold tabular-nums text-accent sm:mt-1">
+                  +50 pts
+                </p>
+              </div>
+              <div className="flex items-center justify-between px-4 py-3 sm:block">
+                <p className="font-mono text-[11px] uppercase tracking-wider text-ink-muted">
+                  2nd reporter
+                </p>
+                <p className="font-mono text-lg font-semibold tabular-nums text-ink sm:mt-1">
+                  +30 pts
+                </p>
+              </div>
+              <div className="flex items-center justify-between px-4 py-3 sm:block">
+                <p className="font-mono text-[11px] uppercase tracking-wider text-ink-muted">
+                  3rd reporter
+                </p>
+                <p className="font-mono text-lg font-semibold tabular-nums text-ink sm:mt-1">
+                  +20 pts
+                </p>
+              </div>
+            </div>
           </div>
         </section>
 
-        {/* Stats */}
-        {!loading && !error && events.length > 0 && (
-          <section className="mx-auto max-w-7xl px-5 pb-8 sm:px-6 lg:px-8">
-            <div className="mx-auto grid max-w-3xl grid-cols-2 gap-4">
-              <StatCard
-                value={activeEvents}
-                label="Events with reporters"
-              />
+        {/* Stats & Search & Ledgers */}
+        <section className="py-10 sm:py-12">
+          <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
+            {!loading && !error && events.length > 0 && (
+              <div className="mb-8 grid grid-cols-2 divide-x divide-rule border border-rule bg-surface">
+                <div className="px-4 py-4 sm:px-6">
+                  <p className="font-serif text-3xl tabular-nums text-ink">
+                    {activeEvents}
+                  </p>
+                  <p className="mt-1 font-mono text-[11px] uppercase tracking-wider text-ink-muted">
+                    Events with reporters
+                  </p>
+                </div>
 
-              <StatCard
-                value={totalReporters}
-                label="Top reporter entries"
-              />
-            </div>
-          </section>
-        )}
+                <div className="px-4 py-4 sm:px-6">
+                  <p className="font-serif text-3xl tabular-nums text-ink">
+                    {totalReporters}
+                  </p>
+                  <p className="mt-1 font-mono text-[11px] uppercase tracking-wider text-ink-muted">
+                    Top reporter entries
+                  </p>
+                </div>
+              </div>
+            )}
 
-        {/* Leaderboard */}
-        <section className="mx-auto max-w-7xl px-5 pb-20 sm:px-6 lg:px-8">
-          <div className="mx-auto max-w-5xl">
-            {/* Search */}
             {!loading && !error && events.length > 0 && (
               <div className="mb-8">
-                <label
-                  htmlFor="leaderboardSearch"
-                  className="sr-only"
-                >
+                <label htmlFor="leaderboardSearch" className="sr-only">
                   Search leaderboard
                 </label>
 
-                <div className="relative">
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.8"
-                    className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-zinc-600"
-                  >
-                    <circle cx="11" cy="11" r="7" />
-                    <path d="m20 20-3.5-3.5" />
-                  </svg>
+                <div className="flex items-center rounded-[2px] border border-rule bg-surface transition-colors focus-within:border-ink">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center text-ink-muted">
+                    <SearchIcon />
+                  </div>
 
                   <input
                     id="leaderboardSearch"
                     type="text"
                     value={search}
-                    onChange={(event) =>
-                      setSearch(event.target.value)
-                    }
+                    onChange={(event) => setSearch(event.target.value)}
                     placeholder="Search by event or college..."
-                    className="w-full rounded-2xl border border-white/10 bg-white/[0.035] py-4 pl-12 pr-4 text-sm text-white outline-none transition placeholder:text-zinc-600 focus:border-purple-500/50 focus:bg-white/[0.05]"
+                    className="min-w-0 flex-1 bg-transparent py-3 pr-3 text-sm text-ink outline-none placeholder:text-ink-muted"
                   />
+
+                  {search && (
+                    <button
+                      type="button"
+                      onClick={() => setSearch("")}
+                      className="mr-2 rounded-[2px] border border-rule bg-paper px-3 py-1.5 font-mono text-xs uppercase tracking-wider text-ink-muted transition-colors hover:border-rule-hover hover:text-ink"
+                    >
+                      Clear
+                    </button>
+                  )}
                 </div>
               </div>
             )}
 
-            {/* Loading */}
-            {loading && (
-              <LoadingState />
-            )}
+            {loading && <LeaderboardSkeleton />}
 
-            {/* Error */}
-            {!loading && error && (
-              <ErrorState message={error} />
-            )}
+            {!loading && error && <ErrorState message={error} />}
 
-            {/* No leaderboard data */}
-            {!loading &&
-              !error &&
-              events.length === 0 && (
-                <EmptyState />
-              )}
+            {!loading && !error && events.length === 0 && <EmptyState />}
 
-            {/* Search has no results */}
             {!loading &&
               !error &&
               events.length > 0 &&
               filteredEvents.length === 0 && (
-                <div className="rounded-3xl border border-white/10 bg-white/[0.035] px-6 py-16 text-center">
-                  <p className="text-lg font-semibold text-white">
+                <div className="border border-rule bg-surface px-6 py-12 text-center">
+                  <p className="font-serif text-2xl text-ink">
                     No matching events
                   </p>
-
-                  <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-zinc-500">
-                    We couldn't find an event or college matching
-                    your search.
+                  <p className="mx-auto mt-2 max-w-md text-sm text-ink-muted">
+                    We couldn&apos;t find an event or college matching your
+                    search.
                   </p>
-
                   <button
                     type="button"
                     onClick={() => setSearch("")}
-                    className="mt-6 rounded-xl border border-white/10 bg-white/5 px-5 py-2.5 text-sm font-medium text-zinc-300 transition hover:border-white/20 hover:bg-white/10 hover:text-white"
+                    className="mt-5 rounded-[2px] border border-rule bg-paper px-4 py-2 font-mono text-xs uppercase tracking-wider text-ink transition-colors hover:border-rule-hover"
                   >
                     Clear Search
                   </button>
                 </div>
               )}
 
-            {/* Event Leaderboards */}
-            {!loading &&
-              !error &&
-              filteredEvents.length > 0 && (
-                <div className="space-y-6">
-                  {filteredEvents.map(
-                    (event, index) => (
-                      <EventLeaderboard
-                        key={`${event.eventName}-${event.collegeName}-${index}`}
-                        event={event}
-                        number={index + 1}
-                      />
-                    )
-                  )}
-                </div>
-              )}
+            {!loading && !error && filteredEvents.length > 0 && (
+              <div className="space-y-6">
+                {filteredEvents.map((event, index) => (
+                  <EventLeaderboard
+                    key={`${event.eventName}-${event.collegeName}-${index}`}
+                    event={event}
+                    number={index + 1}
+                  />
+                ))}
+              </div>
+            )}
 
-            {/* Bottom CTA */}
             {!loading && !error && (
-              <div className="mt-12 rounded-3xl border border-purple-500/15 bg-purple-500/[0.06] px-6 py-8 text-center sm:px-10">
-                <p className="text-sm font-semibold uppercase tracking-[0.18em] text-purple-400">
-                  Contribute to Eventify
-                </p>
-
-                <h2 className="mt-3 text-2xl font-semibold text-white">
-                  Found an event before everyone else?
-                </h2>
-
-                <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-zinc-400">
-                  Report upcoming campus events and earn points for
-                  being one of the first contributors.
-                </p>
+              <div className="mt-12 flex flex-col items-start justify-between gap-4 border border-rule bg-surface p-6 sm:flex-row sm:items-center">
+                <div>
+                  <p className="font-mono text-xs uppercase tracking-[0.16em] text-accent">
+                    Contribute
+                  </p>
+                  <h2 className="mt-1 font-serif text-2xl text-ink">
+                    Found an event before everyone else?
+                  </h2>
+                  <p className="mt-1 text-sm text-ink-muted">
+                    Report upcoming campus events and earn points for early
+                    submissions.
+                  </p>
+                </div>
 
                 <Link
                   to="/submit-event"
-                  className="mt-6 inline-flex rounded-xl bg-purple-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-purple-500"
+                  className="shrink-0 rounded-[2px] border border-accent bg-accent px-5 py-2.5 font-mono text-xs font-semibold uppercase tracking-wider text-paper transition-colors hover:border-accent-hover hover:bg-accent-hover"
                 >
                   Submit an Event
                 </Link>
@@ -287,62 +256,45 @@ function EventLeaderboard({ event, number }) {
     : [];
 
   return (
-    <article className="overflow-hidden rounded-3xl border border-white/10 bg-white/[0.035] shadow-xl shadow-black/10">
-      {/* Event Header */}
-      <div className="border-b border-white/10 px-5 py-6 sm:px-7">
-        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-          <div>
-            <div className="flex items-center gap-3">
-              <span className="flex h-8 min-w-8 items-center justify-center rounded-lg border border-purple-500/20 bg-purple-500/10 px-2 text-xs font-semibold text-purple-300">
-                {String(number).padStart(2, "0")}
-              </span>
-
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-purple-400">
-                Event leaderboard
-              </p>
-            </div>
-
-            <h2 className="mt-4 text-xl font-semibold text-white sm:text-2xl">
-              {event.eventName || "Unnamed Event"}
-            </h2>
-
-            <p className="mt-1 text-sm text-zinc-500">
-              {event.collegeName || "College not specified"}
-            </p>
+    <article className="border border-rule bg-surface">
+      <div className="flex flex-col justify-between gap-3 border-b border-rule bg-surface-muted px-5 py-4 sm:flex-row sm:items-center">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2.5 font-mono text-[11px] uppercase tracking-wider text-ink-muted">
+            <span className="font-semibold text-accent">
+              {String(number).padStart(2, "0")}
+            </span>
+            <span aria-hidden="true">/</span>
+            <span>{event.collegeName || "College not specified"}</span>
           </div>
 
-          <div className="rounded-xl border border-white/10 bg-black/20 px-4 py-2.5">
-            <p className="text-xs text-zinc-500">
-              Top reporters
-            </p>
+          <h2 className="mt-1 font-serif text-2xl text-ink">
+            {event.eventName || "Unnamed Event"}
+          </h2>
+        </div>
 
-            <p className="mt-0.5 text-lg font-semibold text-white">
-              {leaderboard.length}
-            </p>
-          </div>
+        <div className="shrink-0 font-mono text-xs uppercase tracking-wider text-ink-muted">
+          Top reporters:{" "}
+          <span className="font-semibold tabular-nums text-ink">
+            {leaderboard.length}
+          </span>
         </div>
       </div>
 
-      {/* Rankings */}
       {leaderboard.length > 0 ? (
-        <div>
+        <div className="divide-y divide-rule">
           {leaderboard.map((reporter, index) => (
             <ReporterRow
               key={`${reporter.position}-${index}`}
               reporter={reporter}
               fallbackPosition={index + 1}
-              isLast={index === leaderboard.length - 1}
             />
           ))}
         </div>
       ) : (
-        <div className="px-6 py-10 text-center">
-          <p className="text-sm font-medium text-zinc-400">
-            No reporters yet
-          </p>
-
-          <p className="mt-2 text-xs leading-5 text-zinc-600">
-            This event doesn't have leaderboard entries yet.
+        <div className="px-5 py-8 text-center">
+          <p className="text-sm font-medium text-ink">No reporters yet</p>
+          <p className="mt-1 text-xs text-ink-muted">
+            This event doesn&apos;t have leaderboard entries yet.
           </p>
         </div>
       )}
@@ -350,160 +302,84 @@ function EventLeaderboard({ event, number }) {
   );
 }
 
-function ReporterRow({
-  reporter,
-  fallbackPosition,
-  isLast,
-}) {
-  const position =
-    reporter.position || fallbackPosition;
-
-  const rankStyles = {
-    1: "border-purple-400/30 bg-purple-500/15 text-purple-200",
-    2: "border-white/15 bg-white/[0.07] text-zinc-200",
-    3: "border-white/10 bg-white/[0.04] text-zinc-400",
-  };
-
-  const rankStyle =
-    rankStyles[position] ||
-    "border-white/10 bg-black/20 text-zinc-400";
+function ReporterRow({ reporter, fallbackPosition }) {
+  const position = reporter.position || fallbackPosition;
+  const reward = reporter.reward ?? (position === 1 ? 50 : position === 2 ? 30 : position === 3 ? 20 : 0);
 
   return (
-    <div
-      className={`flex flex-col gap-4 px-5 py-5 transition hover:bg-white/[0.025] sm:flex-row sm:items-center sm:justify-between sm:px-7 ${
-        !isLast ? "border-b border-white/5" : ""
-      }`}
-    >
-      <div className="flex min-w-0 items-center gap-4">
-        {/* Rank */}
-        <div
-          className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border text-sm font-bold ${rankStyle}`}
+    <div className="flex items-center justify-between gap-3 px-5 py-3.5 transition-colors hover:bg-paper">
+      <div className="flex min-w-0 items-center gap-3 sm:gap-5">
+        <span
+          className={`w-7 shrink-0 font-mono text-xs font-semibold tabular-nums ${
+            position === 1 ? "text-accent" : "text-ink-muted"
+          }`}
         >
-          {position}
-        </div>
-
-        {/* Reporter */}
-        <div className="min-w-0">
-          <p className="truncate text-sm font-medium text-zinc-200 sm:text-base">
-            {/* The API returns a masked name, never the reporter's email */}
-            {reporter.displayName || "Unknown reporter"}
-          </p>
-
-          <p className="mt-1 text-xs text-zinc-600">
-            {getPositionLabel(position)}
-          </p>
-        </div>
-      </div>
-
-      {/* Points */}
-      <div className="flex items-center justify-between sm:block sm:text-right">
-        <span className="text-xs text-zinc-600 sm:hidden">
-          Total points
+          #{position}
         </span>
 
-        <p className="text-sm font-semibold text-purple-300">
+        <div className="min-w-0">
+          <p className="truncate font-mono text-sm font-medium text-ink">
+            {reporter.displayName || "Unknown reporter"}
+          </p>
+          <p className="text-xs text-ink-muted">{getPositionLabel(position)}</p>
+        </div>
+      </div>
+
+      <div className="flex shrink-0 items-center gap-3 sm:gap-5">
+        {reward > 0 && (
+          <span className="rounded-[2px] border border-rule bg-paper px-2 py-0.5 font-mono text-[11px] font-medium tabular-nums text-accent">
+            +{reward}
+          </span>
+        )}
+        <span className="min-w-[70px] text-right font-mono text-sm font-semibold tabular-nums text-ink">
           {reporter.points ?? 0} pts
-        </p>
+        </span>
       </div>
     </div>
   );
 }
 
-function RewardCard({
-  position,
-  points,
-  featured = false,
-}) {
+function SearchIcon() {
   return (
-    <div
-      className={`rounded-2xl border px-5 py-5 text-center ${
-        featured
-          ? "border-purple-500/25 bg-purple-500/10"
-          : "border-white/10 bg-white/[0.035]"
-      }`}
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      className="h-4 w-4"
+      aria-hidden="true"
     >
-      <p
-        className={`text-sm font-medium ${
-          featured
-            ? "text-purple-200"
-            : "text-zinc-400"
-        }`}
-      >
-        {position}
-      </p>
-
-      <p
-        className={`mt-2 text-2xl font-bold ${
-          featured
-            ? "text-purple-300"
-            : "text-white"
-        }`}
-      >
-        +{points}
-      </p>
-
-      <p className="mt-1 text-xs text-zinc-600">
-        points
-      </p>
-    </div>
-  );
-}
-
-function StatCard({ value, label }) {
-  return (
-    <div className="rounded-2xl border border-white/10 bg-white/[0.025] px-5 py-5 text-center">
-      <p className="text-2xl font-bold text-white">
-        {value}
-      </p>
-
-      <p className="mt-1 text-xs text-zinc-500 sm:text-sm">
-        {label}
-      </p>
-    </div>
-  );
-}
-
-function LoadingState() {
-  return (
-    <div className="rounded-3xl border border-white/10 bg-white/[0.035] px-6 py-20 text-center">
-      <div className="mx-auto h-8 w-8 animate-spin rounded-full border-2 border-white/10 border-t-purple-500" />
-
-      <p className="mt-4 text-sm text-zinc-500">
-        Loading leaderboard...
-      </p>
-    </div>
+      <circle cx="11" cy="11" r="7" />
+      <path d="m20 20-3.5-3.5" />
+    </svg>
   );
 }
 
 function ErrorState({ message }) {
   return (
-    <div className="rounded-3xl border border-red-500/20 bg-red-500/[0.06] px-6 py-14 text-center">
-      <p className="text-lg font-semibold text-red-200">
+    <div className="border border-error/40 bg-error-bg px-6 py-10 text-center">
+      <p className="font-serif text-2xl text-error">
         Unable to load leaderboard
       </p>
-
-      <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-red-300/70">
-        {message}
-      </p>
+      <p className="mx-auto mt-2 max-w-md text-sm text-error">{message}</p>
     </div>
   );
 }
 
 function EmptyState() {
   return (
-    <div className="rounded-3xl border border-white/10 bg-white/[0.035] px-6 py-16 text-center">
-      <p className="text-lg font-semibold text-white">
+    <div className="border border-rule bg-surface px-6 py-12 text-center">
+      <p className="font-serif text-2xl text-ink">
         No leaderboard entries yet
       </p>
-
-      <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-zinc-500">
-        Reporter rankings will appear here once students start
-        submitting campus events.
+      <p className="mx-auto mt-2 max-w-md text-sm text-ink-muted">
+        Reporter rankings will appear here once students start submitting campus
+        events.
       </p>
-
       <Link
         to="/submit-event"
-        className="mt-6 inline-flex rounded-xl bg-purple-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-purple-500"
+        className="mt-5 inline-block rounded-[2px] border border-accent bg-accent px-5 py-2.5 font-mono text-xs font-semibold uppercase tracking-wider text-paper transition-colors hover:border-accent-hover hover:bg-accent-hover"
       >
         Submit an Event
       </Link>
@@ -512,18 +388,9 @@ function EmptyState() {
 }
 
 function getPositionLabel(position) {
-  if (position === 1) {
-    return "First reporter";
-  }
-
-  if (position === 2) {
-    return "Second reporter";
-  }
-
-  if (position === 3) {
-    return "Third reporter";
-  }
-
+  if (position === 1) return "First reporter";
+  if (position === 2) return "Second reporter";
+  if (position === 3) return "Third reporter";
   return `Reporter #${position}`;
 }
 

@@ -52,7 +52,9 @@ async function signup(req, res) {
 async function login(req, res) {
   const { email, password, role } = validateLogin(req.body);
 
-  const user = await User.findOne({ email }).select("email password role").lean();
+  const user = await User.findOne({ email })
+    .select("email password role tokenVersion")
+    .lean();
 
   const passwordMatches = await bcrypt.compare(
     password,
@@ -68,4 +70,13 @@ async function login(req, res) {
   res.json(authResponse(user, req.app.locals.config, "Login successful"));
 }
 
-module.exports = { signup, login };
+async function logoutAll(req, res) {
+  await User.updateOne(
+    { _id: req.user.id },
+    { $inc: { tokenVersion: 1 } }
+  );
+
+  res.json({ message: "Logged out of all devices." });
+}
+
+module.exports = { signup, login, logoutAll };

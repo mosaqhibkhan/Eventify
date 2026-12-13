@@ -17,6 +17,7 @@ const testConfig = {
   jwtExpiresIn: "2h",
   corsOrigins: [TEST_ORIGIN],
   trustProxy: 0,
+  maxDailyReports: 100,
 };
 
 const GENEROUS_LIMITS = {
@@ -46,7 +47,11 @@ async function clearDatabase() {
 }
 
 async function startServer(options = {}) {
-  const app = createApp(testConfig, { rateLimits: GENEROUS_LIMITS, ...options });
+  const { config: configOverrides, ...appOptions } = options;
+  const app = createApp(
+    { ...testConfig, ...configOverrides },
+    { rateLimits: GENEROUS_LIMITS, ...appOptions }
+  );
 
   const server = await new Promise((resolve) => {
     const listener = app.listen(0, "127.0.0.1", () => resolve(listener));

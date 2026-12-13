@@ -16,8 +16,6 @@ function SubmitEvent() {
   const [date, setDate] = useState("");
   const [itemsNeeded, setItemsNeeded] = useState("");
 
-  // Read once on first render (no effect needed). This only decides what to
-  // show; the server checks the token and role on every submission.
   const [userEmail] = useState(() => {
     const user = getStoredUser();
     return user?.role === "student" ? user.email : "";
@@ -63,13 +61,10 @@ function SubmitEvent() {
 
       const response = await fetch(`${API_URL}/add-event`, {
         method: "POST",
-
         headers: {
           "Content-Type": "application/json",
           ...authHeaders(),
         },
-
-        // The reporter is identified by the token, not by an email in the body
         body: JSON.stringify({
           collegeName: collegeName.trim(),
           eventName: eventName.trim(),
@@ -89,14 +84,12 @@ function SubmitEvent() {
       }
 
       setSuccess(data.message || "Event submitted successfully.");
-
       setCollegeName("");
       setEventName("");
       setDate("");
       setItemsNeeded("");
     } catch (error) {
       console.error("Submit event error:", error);
-
       setError(
         error.message ||
           "We couldn't submit the event right now. Please try again."
@@ -108,50 +101,37 @@ function SubmitEvent() {
 
   if (!userEmail) {
     return (
-      <div className="min-h-screen text-white">
+      <div className="min-h-screen bg-paper text-ink">
         <Navbar />
 
-        <main className="relative overflow-hidden">
-          <div className="pointer-events-none absolute left-1/2 top-20 -z-10 h-[450px] w-[650px] -translate-x-1/2 rounded-full bg-purple-700/10 blur-[130px]" />
-
-          <section className="mx-auto flex min-h-[65vh] max-w-7xl items-center justify-center px-5 py-16 sm:px-6 lg:px-8">
-            <div className="w-full max-w-lg rounded-3xl border border-white/10 bg-white/[0.035] p-8 text-center shadow-2xl shadow-black/20">
-              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-purple-500/20 bg-purple-500/10">
-                <span className="text-lg font-bold text-purple-300">
-                  E
-                </span>
-              </div>
-
-              <p className="mt-6 text-sm font-semibold uppercase tracking-[0.2em] text-purple-400">
-                Student access
-              </p>
-
-              <h1 className="mt-3 text-3xl font-bold text-white">
-                Sign in to report events
-              </h1>
-
-              <p className="mt-4 text-sm leading-7 text-zinc-400">
-                Event submissions are available to student accounts. Sign in
-                with your student account to report an event and earn points.
-              </p>
-
-              <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center">
-                <Link
-                  to="/login"
-                  className="rounded-xl bg-purple-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-purple-500"
-                >
-                  Student Login
-                </Link>
-
-                <Link
-                  to="/signup"
-                  className="rounded-xl border border-white/10 bg-white/5 px-6 py-3 text-sm font-semibold text-zinc-300 transition hover:border-white/20 hover:bg-white/10 hover:text-white"
-                >
-                  Create Account
-                </Link>
-              </div>
+        <main className="mx-auto flex min-h-[70vh] max-w-6xl items-center justify-center px-4 py-14 sm:px-6 lg:px-8">
+          <div className="w-full max-w-lg border border-rule bg-surface p-8 text-center">
+            <p className="font-mono text-xs uppercase tracking-[0.18em] text-accent">
+              Student Access
+            </p>
+            <h1 className="mt-3 font-serif text-4xl text-ink">
+              Sign in to report events
+            </h1>
+            <p className="mt-3 text-sm leading-6 text-ink-muted">
+              Event submissions are available to student accounts. Sign in with
+              your student credentials to report an upcoming event and earn
+              points.
+            </p>
+            <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
+              <Link
+                to="/login"
+                className="rounded-[2px] border border-accent bg-accent px-5 py-2.5 font-mono text-xs font-semibold uppercase tracking-wider text-paper transition-colors hover:border-accent-hover hover:bg-accent-hover"
+              >
+                Student Login
+              </Link>
+              <Link
+                to="/signup"
+                className="rounded-[2px] border border-rule bg-paper px-5 py-2.5 font-mono text-xs uppercase tracking-wider text-ink transition-colors hover:border-rule-hover"
+              >
+                Create Account
+              </Link>
             </div>
-          </section>
+          </div>
         </main>
 
         <Footer />
@@ -160,58 +140,47 @@ function SubmitEvent() {
   }
 
   return (
-    <div className="min-h-screen text-white">
+    <div className="min-h-screen bg-paper text-ink">
       <Navbar />
 
-      <main className="relative overflow-hidden">
-        {/* Background glow */}
-        <div className="pointer-events-none absolute left-1/2 top-16 -z-10 h-[600px] w-[850px] -translate-x-1/2 rounded-full bg-purple-700/10 blur-[140px]" />
-
-        {/* Heading */}
-        <section className="mx-auto max-w-7xl px-5 pb-8 pt-16 sm:px-6 sm:pt-20 lg:px-8">
-          <div className="mx-auto max-w-3xl text-center">
-            <p className="text-sm font-semibold uppercase tracking-[0.2em] text-purple-400">
-              Report an event
+      <main>
+        <section className="border-b border-rule bg-paper">
+          <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 sm:py-12 lg:px-8">
+            <p className="font-mono text-xs uppercase tracking-[0.18em] text-accent">
+              Student Filing
             </p>
-
-            <h1 className="mt-3 text-3xl font-bold tracking-tight text-white sm:text-5xl">
-              Help your campus stay informed
+            <h1 className="mt-2 font-serif text-4xl text-ink sm:text-5xl">
+              Report an upcoming event
             </h1>
-
-            <p className="mx-auto mt-5 max-w-2xl text-sm leading-7 text-zinc-400 sm:text-base">
-              Share an upcoming college event with the Eventify community.
-              Early reporters earn points and recognition for helping students
-              discover what&apos;s happening around campus.
+            <p className="mt-2.5 max-w-2xl text-sm leading-6 text-ink-muted sm:text-base">
+              Submit verified campus event details so local businesses can
+              respond with sponsorships and student discounts.
             </p>
           </div>
         </section>
 
-        {/* Main Content */}
-        <section className="mx-auto max-w-7xl px-5 pb-20 sm:px-6 lg:px-8">
-          <div className="mx-auto grid max-w-5xl gap-8 lg:grid-cols-[1fr_320px]">
-            {/* Form */}
-            <div className="rounded-3xl border border-white/10 bg-white/[0.035] p-6 shadow-2xl shadow-black/20 sm:p-8">
-              <div className="border-b border-white/10 pb-6">
-                <h2 className="text-xl font-semibold text-white">
+        <section className="py-10 sm:py-14">
+          <div className="mx-auto grid max-w-5xl gap-8 px-4 sm:px-6 lg:grid-cols-[1fr_300px] lg:px-8">
+            {/* Form Sheet */}
+            <div className="border border-rule bg-surface p-6 sm:p-8">
+              <div className="border-b border-rule pb-5">
+                <h2 className="font-serif text-2xl text-ink">
                   Event information
                 </h2>
-
-                <p className="mt-2 text-sm leading-6 text-zinc-500">
-                  Enter accurate information so other students and businesses
-                  can understand the event.
+                <p className="mt-1 text-sm text-ink-muted">
+                  College name, event name, and date determine duplicate
+                  matching.
                 </p>
               </div>
 
-              <form onSubmit={handleSubmit} className="mt-7">
-                {/* College Name */}
+              <form onSubmit={handleSubmit} className="mt-6 space-y-5">
                 <div>
                   <label
                     htmlFor="collegeName"
-                    className="text-sm font-medium text-zinc-300"
+                    className="block font-mono text-xs uppercase tracking-wider text-ink-muted"
                   >
                     College name
                   </label>
-
                   <input
                     id="collegeName"
                     type="text"
@@ -221,21 +190,19 @@ function SubmitEvent() {
                       setError("");
                       setSuccess("");
                     }}
-                    placeholder="e.g. Nitte Meenakshi Institute of Technology"
+                    placeholder="e.g. NIE Mysuru"
                     required
-                    className="mt-2 w-full rounded-xl border border-white/10 bg-black/20 px-4 py-3.5 text-sm text-white outline-none transition placeholder:text-zinc-600 focus:border-purple-500/60 focus:bg-black/30"
+                    className="mt-2 w-full rounded-[2px] border border-rule bg-paper px-3.5 py-2.5 text-sm text-ink outline-none transition-colors placeholder:text-ink-muted/60 focus:border-ink"
                   />
                 </div>
 
-                {/* Event Name */}
-                <div className="mt-5">
+                <div>
                   <label
                     htmlFor="eventName"
-                    className="text-sm font-medium text-zinc-300"
+                    className="block font-mono text-xs uppercase tracking-wider text-ink-muted"
                   >
                     Event name
                   </label>
-
                   <input
                     id="eventName"
                     type="text"
@@ -247,19 +214,17 @@ function SubmitEvent() {
                     }}
                     placeholder="e.g. Annual Tech Fest"
                     required
-                    className="mt-2 w-full rounded-xl border border-white/10 bg-black/20 px-4 py-3.5 text-sm text-white outline-none transition placeholder:text-zinc-600 focus:border-purple-500/60 focus:bg-black/30"
+                    className="mt-2 w-full rounded-[2px] border border-rule bg-paper px-3.5 py-2.5 text-sm text-ink outline-none transition-colors placeholder:text-ink-muted/60 focus:border-ink"
                   />
                 </div>
 
-                {/* Date */}
-                <div className="mt-5">
+                <div>
                   <label
                     htmlFor="eventDate"
-                    className="text-sm font-medium text-zinc-300"
+                    className="block font-mono text-xs uppercase tracking-wider text-ink-muted"
                   >
                     Event date
                   </label>
-
                   <input
                     id="eventDate"
                     type="date"
@@ -270,19 +235,17 @@ function SubmitEvent() {
                       setSuccess("");
                     }}
                     required
-                    className="mt-2 w-full rounded-xl border border-white/10 bg-black/20 px-4 py-3.5 text-sm text-zinc-300 outline-none transition focus:border-purple-500/60 focus:bg-black/30"
+                    className="mt-2 w-full rounded-[2px] border border-rule bg-paper px-3.5 py-2.5 font-mono text-sm text-ink outline-none transition-colors focus:border-ink"
                   />
                 </div>
 
-                {/* Items Needed */}
-                <div className="mt-5">
+                <div>
                   <label
                     htmlFor="itemsNeeded"
-                    className="text-sm font-medium text-zinc-300"
+                    className="block font-mono text-xs uppercase tracking-wider text-ink-muted"
                   >
                     Event requirements
                   </label>
-
                   <input
                     id="itemsNeeded"
                     type="text"
@@ -292,41 +255,31 @@ function SubmitEvent() {
                       setError("");
                       setSuccess("");
                     }}
-                    placeholder="e.g. Catering, T-shirts, Photography"
+                    placeholder="e.g. Catering, T-shirts, Stage lighting"
                     required
-                    className="mt-2 w-full rounded-xl border border-white/10 bg-black/20 px-4 py-3.5 text-sm text-white outline-none transition placeholder:text-zinc-600 focus:border-purple-500/60 focus:bg-black/30"
+                    className="mt-2 w-full rounded-[2px] border border-rule bg-paper px-3.5 py-2.5 text-sm text-ink outline-none transition-colors placeholder:text-ink-muted/60 focus:border-ink"
                   />
-
-                  <p className="mt-2 text-xs leading-5 text-zinc-500">
-                    Separate multiple requirements with commas. These help
-                    businesses understand what services may be useful for the
-                    event.
+                  <p className="mt-1.5 text-xs text-ink-muted">
+                    Separate multiple requirements with commas.
                   </p>
                 </div>
 
-                {/* Error */}
                 {error && (
-                  <div className="mt-6 rounded-xl border border-red-500/20 bg-red-500/10 px-4 py-3">
-                    <p className="text-sm leading-6 text-red-300">
-                      {error}
-                    </p>
+                  <div className="rounded-[2px] border border-error/40 bg-error-bg px-4 py-3">
+                    <p className="text-sm text-error">{error}</p>
                   </div>
                 )}
 
-                {/* Success */}
                 {success && (
-                  <div className="mt-6 rounded-xl border border-emerald-500/20 bg-emerald-500/10 px-4 py-3">
-                    <p className="text-sm font-medium leading-6 text-emerald-300">
-                      {success}
-                    </p>
+                  <div className="rounded-[2px] border border-success/40 bg-success-bg px-4 py-3">
+                    <p className="text-sm font-medium text-success">{success}</p>
                   </div>
                 )}
 
-                {/* Submit */}
                 <button
                   type="submit"
                   disabled={loading}
-                  className="mt-7 flex w-full items-center justify-center rounded-xl bg-purple-600 px-5 py-3.5 text-sm font-semibold text-white transition hover:bg-purple-500 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="w-full rounded-[2px] border border-accent bg-accent px-5 py-3 font-mono text-xs font-semibold uppercase tracking-wider text-paper transition-colors hover:border-accent-hover hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {loading ? "Submitting event..." : "Submit Event"}
                 </button>
@@ -335,110 +288,56 @@ function SubmitEvent() {
 
             {/* Sidebar */}
             <aside className="space-y-5">
-              {/* Logged In */}
-              <div className="rounded-2xl border border-white/10 bg-white/[0.035] p-5">
-                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-zinc-500">
+              <div className="border border-rule bg-surface p-5">
+                <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-ink-muted">
                   Submitting as
                 </p>
-
-                <p className="mt-3 break-all text-sm font-medium text-zinc-200">
+                <p className="mt-2 break-all font-mono text-sm text-ink">
                   {userEmail}
                 </p>
-
-                <div className="mt-3 inline-flex rounded-lg border border-purple-500/20 bg-purple-500/10 px-2.5 py-1">
-                  <span className="text-xs font-semibold text-purple-300">
-                    Student
-                  </span>
-                </div>
+                <span className="mt-2.5 inline-block rounded-[2px] border border-rule bg-paper px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-ink">
+                  Student
+                </span>
               </div>
 
-              {/* Rewards */}
-              <div className="rounded-2xl border border-white/10 bg-white/[0.035] p-5">
-                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-purple-400">
-                  Reporting rewards
+              <div className="border border-rule bg-surface p-5">
+                <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-accent">
+                  Reporting Rewards
                 </p>
-
-                <h3 className="mt-2 text-lg font-semibold text-white">
-                  Be early. Earn more.
+                <h3 className="mt-1.5 font-serif text-2xl text-ink">
+                  Points by order
                 </h3>
-
-                <p className="mt-2 text-sm leading-6 text-zinc-500">
-                  Eventify rewards the first students who report the same
-                  event.
-                </p>
-
-                <div className="mt-5 space-y-3">
-                  <RewardRow
-                    position="1st reporter"
-                    points="50 points"
-                    highlighted
-                  />
-
-                  <RewardRow
-                    position="2nd reporter"
-                    points="30 points"
-                  />
-
-                  <RewardRow
-                    position="3rd reporter"
-                    points="20 points"
-                  />
+                <div className="mt-4 divide-y divide-rule border-t border-rule font-mono text-xs">
+                  <div className="flex items-center justify-between py-2.5">
+                    <span className="text-ink-muted">1st reporter</span>
+                    <span className="font-semibold text-accent">+50 pts</span>
+                  </div>
+                  <div className="flex items-center justify-between py-2.5">
+                    <span className="text-ink-muted">2nd reporter</span>
+                    <span className="font-semibold text-ink">+30 pts</span>
+                  </div>
+                  <div className="flex items-center justify-between py-2.5">
+                    <span className="text-ink-muted">3rd reporter</span>
+                    <span className="font-semibold text-ink">+20 pts</span>
+                  </div>
                 </div>
               </div>
 
-              {/* Tip */}
-              <div className="rounded-2xl border border-white/10 bg-black/20 p-5">
-                <p className="text-sm font-semibold text-zinc-300">
+              <div className="border border-rule bg-surface p-5">
+                <p className="font-mono text-xs font-semibold uppercase tracking-wider text-ink">
                   Before submitting
                 </p>
-
-                <p className="mt-2 text-xs leading-6 text-zinc-500">
-                  Check the event name, college and date carefully. Eventify
-                  uses these details to determine whether the event has already
-                  been reported.
+                <p className="mt-2 text-xs leading-5 text-ink-muted">
+                  Verify the college name, event title, and calendar date. Daily
+                  submissions are capped per account to keep listings accurate.
                 </p>
               </div>
-
-              <Link
-                to="/"
-                className="block text-center text-sm font-medium text-zinc-500 transition hover:text-zinc-300"
-              >
-                Back to events
-              </Link>
             </aside>
           </div>
         </section>
       </main>
 
       <Footer />
-    </div>
-  );
-}
-
-function RewardRow({ position, points, highlighted = false }) {
-  return (
-    <div
-      className={`flex items-center justify-between rounded-xl border px-3.5 py-3 ${
-        highlighted
-          ? "border-purple-500/20 bg-purple-500/10"
-          : "border-white/5 bg-black/20"
-      }`}
-    >
-      <span
-        className={`text-sm ${
-          highlighted ? "font-medium text-purple-200" : "text-zinc-400"
-        }`}
-      >
-        {position}
-      </span>
-
-      <span
-        className={`text-sm font-semibold ${
-          highlighted ? "text-purple-300" : "text-zinc-300"
-        }`}
-      >
-        {points}
-      </span>
     </div>
   );
 }

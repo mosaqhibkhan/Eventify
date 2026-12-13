@@ -7,7 +7,7 @@ function notFound(req, res) {
 // Clients only ever see messages written for them. Unexpected errors are logged
 // on the server and reported to the client as a generic 500.
 // Express recognises error handlers by their four arguments, so `next` must stay.
-function errorHandler(err, req, res, next) {
+function errorHandler(err, req, res, _next) {
   if (err instanceof AppError) {
     return res.status(err.status).json({
       message: err.message,

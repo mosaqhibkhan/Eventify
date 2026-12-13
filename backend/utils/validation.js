@@ -248,7 +248,10 @@ function parsePositiveInt(v, field, value, { fallback, max }) {
   return number;
 }
 
-function validatePagination(query = {}, { defaultLimit = 12, maxLimit = 50 } = {}) {
+function validatePagination(
+  query = {},
+  { defaultLimit = 12, maxLimit = 50, allowUpcoming = false } = {}
+) {
   const v = new Validator();
 
   const page = parsePositiveInt(v, "page", query.page, { fallback: 1, max: 10000 });
@@ -269,9 +272,21 @@ function validatePagination(query = {}, { defaultLimit = 12, maxLimit = 50 } = {
     }
   }
 
+  let upcoming = false;
+
+  if (allowUpcoming && query.upcoming !== undefined) {
+    if (query.upcoming === "true") {
+      upcoming = true;
+    } else if (query.upcoming === "false") {
+      upcoming = false;
+    } else {
+      v.fail("upcoming", "upcoming must be true or false.");
+    }
+  }
+
   v.done();
 
-  return { page, limit, search };
+  return { page, limit, search, ...(allowUpcoming ? { upcoming } : {}) };
 }
 
 module.exports = {

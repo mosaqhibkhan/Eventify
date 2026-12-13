@@ -38,6 +38,7 @@ describe("authentication tokens", () => {
     ["POST", "/add-event"],
     ["POST", "/add-offer"],
     ["GET", "/profile/me"],
+    ["POST", "/logout-all"],
   ];
 
   for (const [method, path] of protectedRoutes) {
@@ -113,6 +114,41 @@ describe("authentication tokens", () => {
     });
 
     assert.equal(response.status, 403);
+  });
+
+  it("revokes all prior tokens on POST /logout-all while allowing a new login token", async () => {
+    const otherStudent = await createAccount(api, "student");
+
+    const secondLogin = await api.request("POST", "/login", {
+      body: { email: student.email, password: student.password },
+    });
+    assert.equal(secondLogin.status, 200);
+    const secondToken = secondLogin.data.token;
+
+    const logoutAll = await api.request("POST", "/logout-all", { token: student.token });
+    assert.equal(logoutAll.status, 200);
+
+    const updated = await User.findById(student.id).select("tokenVersion").lean();
+    assert.equal(updated.tokenVersion, 1);
+
+    const firstOldCheck = await api.request("GET", "/profile/me", { token: student.token });
+    const secondOldCheck = await api.request("GET", "/profile/me", { token: secondToken });
+    assert.equal(firstOldCheck.status, 401);
+    assert.equal(secondOldCheck.status, 401);
+
+    const freshLogin = await api.request("POST", "/login", {
+      body: { email: student.email, password: student.password },
+    });
+    assert.equal(freshLogin.status, 200);
+
+    const freshProfile = await api.request("GET", "/profile/me", {
+      token: freshLogin.data.token,
+    });
+    assert.equal(freshProfile.status, 200);
+    assert.equal(freshProfile.data.email, student.email);
+
+    const otherProfile = await api.request("GET", "/profile/me", { token: otherStudent.token });
+    assert.equal(otherProfile.status, 200);
   });
 });
 

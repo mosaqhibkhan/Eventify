@@ -45,6 +45,16 @@ function loadConfig() {
     );
   }
 
+  const rawMaxDailyReports = process.env.MAX_DAILY_REPORTS;
+  const maxDailyReports =
+    rawMaxDailyReports !== undefined && rawMaxDailyReports.trim() !== ""
+      ? Number(rawMaxDailyReports)
+      : 5;
+
+  if (!Number.isInteger(maxDailyReports) || maxDailyReports < 1) {
+    throw new ConfigError("MAX_DAILY_REPORTS must be a positive integer.");
+  }
+
   return {
     nodeEnv,
     isProduction,
@@ -55,6 +65,7 @@ function loadConfig() {
     corsOrigins: corsOrigins.length > 0 ? corsOrigins : DEFAULT_DEV_ORIGINS,
     // Number of reverse proxies in front of the app (Render uses one).
     trustProxy: Number(process.env.TRUST_PROXY || 0),
+    maxDailyReports,
   };
 }
 

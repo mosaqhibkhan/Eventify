@@ -51,6 +51,7 @@ export function renderAt(path, element, routePath = path) {
       <Routes>
         <Route path={routePath} element={element} />
         <Route path="/" element={<p>Home page</p>} />
+        {routePath !== "/login" && <Route path="/login" element={<p>Login page</p>} />}
         <Route path="/submit-offer" element={<p>Submit offer page</p>} />
       </Routes>
     </MemoryRouter>

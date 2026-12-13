@@ -3,6 +3,10 @@ import { Link, useParams } from "react-router-dom";
 
 import Navbar from "../components/layout/Navbar";
 import Footer from "../components/layout/Footer";
+import {
+  EventDetailsSkeleton,
+  OffersLedgerSkeleton,
+} from "../components/ui/Skeleton";
 import API_URL from "../services/api";
 
 function EventDetails() {
@@ -23,12 +27,10 @@ function EventDetails() {
         setEventLoading(true);
         setEventError("");
 
-        // Fetch only this event instead of downloading every event
         const response = await fetch(
           `${API_URL}/events/${encodeURIComponent(id)}`
         );
 
-        // 400 = malformed id, 404 = no such event
         if (response.status === 404 || response.status === 400) {
           setEventError("The requested event could not be found.");
           return;
@@ -65,7 +67,6 @@ function EventDetails() {
         }
 
         const data = await response.json();
-
         setOffers(data);
       } catch (error) {
         console.error("Error loading offers:", error);
@@ -82,188 +83,180 @@ function EventDetails() {
     }
   }, [id]);
 
-  const formattedDate = event?.date
-    ? new Date(event.date).toLocaleDateString("en-IN", {
-        day: "numeric",
-        month: "long",
-        year: "numeric",
-      })
-    : "";
+  const formattedDate = event?.date ? String(event.date).slice(0, 10) : "";
 
   return (
-    <div className="min-h-screen text-white">
+    <div className="min-h-screen bg-paper text-ink">
       <Navbar />
 
       <main>
-        {/* Page Header */}
-        <section className="border-b border-white/5">
-          <div className="mx-auto max-w-7xl px-5 py-10 sm:px-6 lg:px-8">
+        {/* Newspaper Masthead Header */}
+        <section className="border-b border-rule bg-paper">
+          <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
             <Link
               to="/"
-              className="inline-flex items-center gap-2 text-sm font-medium text-zinc-400 transition hover:text-purple-400"
+              className="inline-flex items-center gap-2 font-mono text-xs uppercase tracking-wider text-ink-muted transition-colors hover:text-accent hover:underline"
             >
-              <span aria-hidden="true">←</span>
-              Back to events
+              <BackArrowIcon />
+              <span>Back to events</span>
             </Link>
 
-            <div className="mt-8">
-              <p className="text-sm font-semibold uppercase tracking-[0.2em] text-purple-400">
-                Event details
-              </p>
-
-              <h1 className="mt-3 text-3xl font-bold tracking-tight text-white sm:text-4xl lg:text-5xl">
-                Event offers
-              </h1>
-
-              <p className="mt-4 max-w-2xl text-sm leading-7 text-zinc-400 sm:text-base">
-                View event information and discover offers submitted by
-                businesses for this campus event.
-              </p>
-            </div>
-          </div>
-        </section>
-
-        {/* Event Information */}
-        <section className="py-12">
-          <div className="mx-auto max-w-7xl px-5 sm:px-6 lg:px-8">
             {eventLoading ? (
-              <EventInfoSkeleton />
+              <div className="mt-6">
+                <EventDetailsSkeleton />
+              </div>
             ) : eventError ? (
-              <MessageCard
-                title="Event unavailable"
-                message={eventError}
-              />
+              <div className="mt-6">
+                <MessageCard title="Event unavailable" message={eventError} />
+              </div>
             ) : event ? (
-              <div className="relative overflow-hidden rounded-3xl border border-purple-500/20 bg-purple-500/[0.06] p-6 sm:p-8 lg:p-10">
-                <div className="pointer-events-none absolute right-0 top-0 h-64 w-64 rounded-full bg-purple-600/10 blur-[90px]" />
-
-                <div className="relative">
-                  <div className="flex flex-col justify-between gap-8 lg:flex-row lg:items-start">
-                    <div className="max-w-3xl">
-                      <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl border border-purple-500/20 bg-purple-500/10 text-xl font-bold text-purple-300">
-                        {event.eventName?.charAt(0)?.toUpperCase() || "E"}
-                      </div>
-
-                      <h2 className="text-2xl font-bold text-white sm:text-3xl">
-                        {event.eventName}
-                      </h2>
-
-                      <p className="mt-3 text-base leading-7 text-zinc-400">
-                        {event.collegeName}
-                      </p>
-                    </div>
-
-                    <div className="shrink-0 rounded-2xl border border-white/10 bg-black/20 px-5 py-4">
-                      <p className="text-xs font-medium uppercase tracking-wider text-zinc-500">
-                        Event date
-                      </p>
-
-                      <p className="mt-2 font-semibold text-zinc-200">
-                        {formattedDate}
-                      </p>
-                    </div>
-                  </div>
-
-                  {event.itemsNeeded?.length > 0 && (
-                    <div className="mt-8 border-t border-white/10 pt-7">
-                      <p className="text-xs font-semibold uppercase tracking-[0.15em] text-zinc-500">
-                        Event needs
-                      </p>
-
-                      <div className="mt-3 flex flex-wrap gap-2">
-                        {event.itemsNeeded.map((item, index) => (
-                          <span
-                            key={`${item}-${index}`}
-                            className="rounded-lg border border-white/10 bg-white/[0.05] px-3 py-1.5 text-sm text-zinc-300"
-                          >
-                            {item}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
+              <div className="mt-6">
+                <div className="flex flex-wrap items-center gap-3 font-mono text-xs uppercase tracking-wider text-ink-muted">
+                  <span className="text-accent">Campus Dispatch</span>
+                  <span aria-hidden="true">/</span>
+                  <time dateTime={formattedDate}>{formattedDate}</time>
+                  {typeof event.reporterCount === "number" && (
+                    <>
+                      <span aria-hidden="true">/</span>
+                      <span>
+                        {event.reporterCount}{" "}
+                        {event.reporterCount === 1 ? "reporter" : "reporters"}
+                      </span>
+                    </>
                   )}
                 </div>
+
+                <h1 className="mt-3 font-serif text-4xl leading-tight text-ink sm:text-5xl">
+                  {event.eventName}
+                </h1>
+
+                <p className="mt-2 text-base text-ink-muted sm:text-lg">
+                  {event.collegeName}
+                </p>
               </div>
             ) : null}
           </div>
         </section>
 
-        {/* Offers */}
-        <section className="border-t border-white/5 bg-black/10 py-16">
-          <div className="mx-auto max-w-7xl px-5 sm:px-6 lg:px-8">
-            <div className="mb-10 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-              <div>
-                <p className="text-sm font-semibold uppercase tracking-[0.2em] text-purple-400">
-                  Business offers
+        {/* Two-Column Details & Offers Ledger */}
+        <section className="py-10 sm:py-14">
+          <div className="mx-auto grid max-w-6xl gap-8 px-4 sm:px-6 lg:grid-cols-[300px_1fr] lg:px-8">
+            {/* Left Column: Event Needs & Business Action */}
+            <aside className="space-y-6">
+              <div className="border border-rule bg-surface p-5">
+                <p className="font-mono text-xs font-semibold uppercase tracking-[0.16em] text-ink">
+                  Items Needed
                 </p>
 
-                <h2 className="mt-2 text-3xl font-bold tracking-tight text-white">
-                  Offers for this event
-                </h2>
-
-                <p className="mt-3 max-w-2xl text-sm leading-7 text-zinc-400 sm:text-base">
-                  Explore offers submitted by businesses interested in
-                  supporting or serving this event.
-                </p>
+                {eventLoading ? (
+                  <div className="mt-4 space-y-2.5">
+                    <div className="h-4 w-3/4 animate-pulse rounded-[2px] bg-skeleton" />
+                    <div className="h-4 w-2/3 animate-pulse rounded-[2px] bg-skeleton" />
+                    <div className="h-4 w-1/2 animate-pulse rounded-[2px] bg-skeleton" />
+                  </div>
+                ) : event?.itemsNeeded?.length > 0 ? (
+                  <ul className="mt-4 divide-y divide-rule border-t border-rule">
+                    {event.itemsNeeded.map((item, index) => (
+                      <li
+                        key={`${item}-${index}`}
+                        className="flex items-baseline gap-2.5 py-2.5 text-sm text-ink"
+                      >
+                        <span
+                          aria-hidden="true"
+                          className="font-mono text-xs text-accent"
+                        >
+                          -
+                        </span>
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="mt-3 text-sm text-ink-muted">
+                    No specific requirements listed yet.
+                  </p>
+                )}
               </div>
 
-              {!offersLoading && !offersError && (
-                <p className="text-sm text-zinc-500">
-                  {offers.length} {offers.length === 1 ? "offer" : "offers"}
+              <div className="border border-rule bg-surface p-5">
+                <p className="font-mono text-xs uppercase tracking-[0.16em] text-accent">
+                  For Businesses
                 </p>
+                <h2 className="mt-2 font-serif text-2xl text-ink">
+                  Want to sponsor this event?
+                </h2>
+                <p className="mt-2 text-sm leading-6 text-ink-muted">
+                  Submit a discount, food stall, or supply offer tied directly to
+                  this event listing.
+                </p>
+                <Link
+                  to="/submit-offer"
+                  className="mt-5 inline-block rounded-[2px] border border-accent bg-accent px-4 py-2.5 font-mono text-xs font-semibold uppercase tracking-wider text-paper transition-colors hover:border-accent-hover hover:bg-accent-hover"
+                >
+                  Submit an Offer
+                </Link>
+              </div>
+            </aside>
+
+            {/* Right Column: Business Offers Ledger */}
+            <div>
+              <div className="mb-5 flex flex-col justify-between gap-2 border-b border-rule pb-4 sm:flex-row sm:items-end">
+                <div>
+                  <p className="font-mono text-xs uppercase tracking-[0.18em] text-accent">
+                    Business Ledger
+                  </p>
+                  <h2 className="mt-1 font-serif text-3xl text-ink">
+                    Offers for this event
+                  </h2>
+                </div>
+
+                {!offersLoading && !offersError && (
+                  <p className="font-mono text-xs uppercase tracking-wider tabular-nums text-ink-muted">
+                    {offers.length} {offers.length === 1 ? "offer" : "offers"}
+                  </p>
+                )}
+              </div>
+
+              {offersLoading ? (
+                <OffersLedgerSkeleton />
+              ) : offersError ? (
+                <MessageCard title="Offers unavailable" message={offersError} />
+              ) : offers.length === 0 ? (
+                <MessageCard
+                  title="No offers yet"
+                  message="No businesses have submitted an offer for this event yet."
+                />
+              ) : (
+                <div className="divide-y divide-rule border border-rule bg-surface">
+                  {offers.map((offer, index) => (
+                    <article
+                      key={offer._id || `${offer.businessName}-${index}`}
+                      className="p-5 sm:p-6"
+                    >
+                      <div className="flex flex-wrap items-baseline justify-between gap-2">
+                        <div className="flex items-baseline gap-3">
+                          <span className="font-mono text-xs font-semibold tabular-nums text-accent">
+                            {String(index + 1).padStart(2, "0")}
+                          </span>
+                          <h3 className="font-serif text-2xl text-ink">
+                            {offer.businessName}
+                          </h3>
+                        </div>
+
+                        {offer.createdAt && (
+                          <span className="font-mono text-[11px] uppercase tracking-wider text-ink-muted">
+                            {String(offer.createdAt).slice(0, 10)}
+                          </span>
+                        )}
+                      </div>
+
+                      <p className="mt-3 pl-7 text-sm leading-6 text-ink-muted">
+                        {offer.offerDetails}
+                      </p>
+                    </article>
+                  ))}
+                </div>
               )}
-            </div>
-
-            {offersLoading ? (
-              <OfferGridSkeleton />
-            ) : offersError ? (
-              <MessageCard
-                title="Offers unavailable"
-                message={offersError}
-              />
-            ) : offers.length === 0 ? (
-              <MessageCard
-                title="No offers yet"
-                message="No businesses have submitted an offer for this event yet."
-              />
-            ) : (
-              <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-                {offers.map((offer, index) => (
-                  <OfferCard
-                    key={offer._id || `${offer.businessName}-${index}`}
-                    offer={offer}
-                  />
-                ))}
-              </div>
-            )}
-          </div>
-        </section>
-
-        {/* Business CTA */}
-        <section className="py-16">
-          <div className="mx-auto max-w-7xl px-5 sm:px-6 lg:px-8">
-            <div className="flex flex-col items-start justify-between gap-6 rounded-3xl border border-white/10 bg-white/[0.03] p-7 sm:p-9 md:flex-row md:items-center">
-              <div>
-                <p className="text-sm font-semibold text-purple-400">
-                  For businesses
-                </p>
-
-                <h2 className="mt-2 text-2xl font-bold text-white">
-                  Want to contribute an offer?
-                </h2>
-
-                <p className="mt-3 max-w-2xl text-sm leading-7 text-zinc-400">
-                  Connect with students attending campus events by submitting a
-                  relevant business offer.
-                </p>
-              </div>
-
-              <Link
-                to="/submit-offer"
-                className="shrink-0 rounded-xl bg-purple-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-purple-500"
-              >
-                Submit an Offer
-              </Link>
             </div>
           </div>
         </section>
@@ -274,65 +267,31 @@ function EventDetails() {
   );
 }
 
-function OfferCard({ offer }) {
+function BackArrowIcon() {
   return (
-    <article className="group flex h-full flex-col rounded-2xl border border-white/10 bg-white/[0.035] p-6 transition-all duration-300 hover:-translate-y-1 hover:border-purple-500/30 hover:bg-white/[0.055]">
-      <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-purple-500/20 bg-purple-500/10 text-lg font-bold text-purple-300">
-        {offer.businessName?.charAt(0)?.toUpperCase() || "B"}
-      </div>
-
-      <div className="mt-5">
-        <p className="text-xs font-semibold uppercase tracking-[0.15em] text-purple-400">
-          Business offer
-        </p>
-
-        <h3 className="mt-2 text-xl font-semibold text-white transition group-hover:text-purple-300">
-          {offer.businessName}
-        </h3>
-
-        <p className="mt-4 text-sm leading-7 text-zinc-400">
-          {offer.offerDetails}
-        </p>
-      </div>
-
-      <div className="mt-auto pt-6">
-        <div className="border-t border-white/10 pt-4">
-          <p className="text-xs text-zinc-500">
-            Submitted for this Eventify event
-          </p>
-        </div>
-      </div>
-    </article>
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="square"
+      className="h-3.5 w-3.5"
+      aria-hidden="true"
+    >
+      <path d="M19 12H5" />
+      <path d="m11 18-6-6 6-6" />
+    </svg>
   );
 }
 
 function MessageCard({ title, message }) {
   return (
-    <div className="rounded-2xl border border-white/10 bg-white/[0.03] px-6 py-14 text-center">
-      <h3 className="text-lg font-semibold text-white">{title}</h3>
-
-      <p className="mx-auto mt-2 max-w-lg text-sm leading-6 text-zinc-400">
+    <div className="border border-rule bg-surface px-6 py-10 text-center">
+      <h3 className="font-serif text-2xl text-ink">{title}</h3>
+      <p className="mx-auto mt-2 max-w-lg text-sm leading-6 text-ink-muted">
         {message}
       </p>
-    </div>
-  );
-}
-
-function EventInfoSkeleton() {
-  return (
-    <div className="h-64 animate-pulse rounded-3xl border border-white/10 bg-white/[0.03]" />
-  );
-}
-
-function OfferGridSkeleton() {
-  return (
-    <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-      {Array.from({ length: 3 }).map((_, index) => (
-        <div
-          key={index}
-          className="h-64 animate-pulse rounded-2xl border border-white/10 bg-white/[0.03]"
-        />
-      ))}
     </div>
   );
 }
