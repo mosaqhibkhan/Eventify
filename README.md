@@ -4,8 +4,9 @@
 ![Node.js](https://img.shields.io/badge/Node.js-20%2B-339933?logo=nodedotjs&logoColor=white)
 ![Express](https://img.shields.io/badge/Express-5-000000?logo=express&logoColor=white)
 ![MongoDB](https://img.shields.io/badge/MongoDB-Mongoose%209-47A248?logo=mongodb&logoColor=white)
-![Backend tests](https://img.shields.io/badge/backend%20tests-89%20passing-brightgreen)
-![Frontend tests](https://img.shields.io/badge/frontend%20tests-25%20passing-brightgreen)
+![Backend tests](https://img.shields.io/badge/backend%20tests-102%20passing-brightgreen)
+![Frontend tests](https://img.shields.io/badge/frontend%20tests-39%20passing-brightgreen)
+[![CI](https://github.com/mosaqhibkhan/Eventify/actions/workflows/ci.yml/badge.svg)](https://github.com/mosaqhibkhan/Eventify/actions/workflows/ci.yml)
 
 A full-stack, **student-powered campus event platform**. Students report upcoming
 college events, businesses attach offers to those events, and the **first three
@@ -85,19 +86,26 @@ for local development or in your hosting provider's dashboard.
 Then explore:
 
 ```bash
-cd backend  && npm test              # 89 API tests against an in-memory MongoDB
-cd frontend && npm test              # 25 component tests (Vitest)
+cd backend  && npm run seed          # idempotent demo dataset (10 users, 16 events, 24 offers)
+cd backend  && npm run lint          # ESLint
+cd backend  && npm test              # 102 API tests against an in-memory MongoDB
 cd frontend && npm run lint          # ESLint
+cd frontend && npm test              # 39 component tests (Vitest)
 cd frontend && npm run build         # production build in frontend/dist
 cd backend  && npm run migrate       # dry run of the data migration (writes nothing)
 ```
 
+Demo login credentials created by `npm run seed` (password for all accounts: `DemoPass123`):
+
+- **Students:** `aarav.demo@eventify.app`, `priya.demo@eventify.app`, `rohan.demo@eventify.app`, `ananya.demo@eventify.app`, `kabir.demo@eventify.app`, `meera.demo@eventify.app`
+- **Businesses:** `chai.demo@eventify.app`, `print.demo@eventify.app`, `pizza.demo@eventify.app`, `merch.demo@eventify.app`
+
 Expected tail of `npm test` in `backend`:
 
 ```text
-ℹ tests 89
-ℹ suites 18
-ℹ pass 89
+ℹ tests 102
+ℹ suites 20
+ℹ pass 102
 ℹ fail 0
 ```
 
@@ -112,11 +120,13 @@ Expected tail of `npm test` in `backend`:
 | Role | What they can do |
 |---|---|
 | **Visitor** | Browse and search events by college, open an event to see its offers, view trending events and the leaderboard |
-| **Student** | Everything above, plus report events, earn points, and see a profile with total points and their position in each reported event |
-| **Business** | Everything above, plus submit offers for existing events and see their own offer history |
+| **Student** | Everything above, plus report events (up to `MAX_DAILY_REPORTS` per UTC day), earn points, and see a profile with total points and their position in each reported event |
+| **Business** | Everything above, plus submit offers for upcoming events (`upcoming=true`) and see their own offer history |
 
 Platform-wide: server-side pagination, trending events ranked by offer count, an
-event-wise leaderboard with masked reporter names, and a responsive dark-themed UI.
+event-wise leaderboard with masked reporter names, instant session revocation
+("Log out of all devices"), skeleton loaders, `/terms` and `/privacy` pages, and
+a responsive editorial dark-themed UI.
 
 ---
 
@@ -125,7 +135,7 @@ event-wise leaderboard with masked reporter names, and a responsive dark-themed 
 ```mermaid
 flowchart LR
     subgraph Browser["Browser · Vercel"]
-        UI["React 19 SPA<br/>8 pages · React Router"]
+        UI["React 19 SPA<br/>10 pages · React Router"]
         SS[("sessionStorage<br/>JWT")]
     end
 
@@ -168,16 +178,21 @@ flowchart LR
 
 ```text
 Eventify/
+├── .github/
+│   └── workflows/
+│       └── ci.yml                 # GitHub Actions CI (Node 22 lint, test, build)
+│
 ├── backend/
 │   ├── server.js                  # entry point: config → database → listen
 │   ├── app.js                     # createApp(config): middleware + routes
+│   ├── eslint.config.mjs          # ESLint configuration
 │   ├── config/
 │   │   ├── env.js                 # dotenv + required-variable checks (fail fast)
 │   │   └── db.js                  # mongoose.connect
 │   ├── routes/
-│   │   └── index.js               # every route with its middleware chain
+│   │   └── index.js               # every route with its middleware chain (13 routes)
 │   ├── controllers/
-│   │   ├── auth.controller.js     # signup, login (bcrypt, JWT, generic errors)
+│   │   ├── auth.controller.js     # signup, login, logoutAll (bcrypt, JWT, tokenVersion)
 │   │   ├── events.controller.js   # list, details, report, trending, leaderboard
 │   │   ├── offers.controller.js   # add offer, offers per event
 │   │   └── profile.controller.js  # GET /profile/me
@@ -186,7 +201,7 @@ Eventify/
 │   │   ├── rateLimit.js           # login and signup limiters
 │   │   └── errorHandler.js        # 404 + central error handler
 │   ├── models/
-│   │   ├── user.js                # email (unique), password hash, role
+│   │   ├── user.js                # email (unique), password hash, role, tokenVersion
 │   │   ├── Event.js               # normalized keys, Date, ordered submissions
 │   │   └── offer.js               # event ref, business ref
 │   ├── utils/
@@ -196,21 +211,22 @@ Eventify/
 │   │   ├── serializers.js         # whitelisted response fields, masked names
 │   │   └── AppError.js            # error with a client-safe message
 │   ├── scripts/
-│   │   └── migrate.js             # one-off data migration (dry run / --apply)
-│   ├── tests/                     # 6 test files + helpers.js (89 tests)
+│   │   ├── migrate.js             # one-off data migration (dry run / --apply)
+│   │   └── seed.js                # idempotent demo seed (10 users, 16 events, 24 offers)
+│   ├── tests/                     # 7 test files + helpers.js (102 tests)
 │   ├── .env.example               # placeholders only
 │   └── package.json
 │
 └── frontend/
     ├── src/
-    │   ├── pages/                 # 8 pages + their *.test.jsx files
+    │   ├── pages/                 # 10 pages (incl. Terms, Privacy) + *.test.jsx (39 tests)
     │   ├── components/
     │   │   ├── layout/            # Navbar, Footer
-    │   │   └── ui/                # EventCard (Button, Input are empty placeholders)
+    │   │   └── ui/                # EventCard, Skeleton loaders
     │   ├── services/api.js        # reads VITE_API_URL
     │   ├── utils/auth.js          # session in sessionStorage, Bearer header, 401 handling
     │   ├── test/                  # Vitest setup and helpers
-    │   ├── App.jsx                # 8 routes + 404
+    │   ├── App.jsx                # 10 routes + 404
     │   └── main.jsx
     ├── .env.example
     ├── vite.config.js             # Vite, Tailwind CSS, Vitest (jsdom)
@@ -234,6 +250,7 @@ erDiagram
         string email UK "trimmed, lowercased"
         string password "bcrypt hash"
         string role "student or business"
+        int tokenVersion "default 0; incremented on /logout-all"
         date createdAt
     }
     EVENT {
@@ -271,7 +288,8 @@ are never stored; they are derived from that position (see
 |---|---|---|
 | `users` | `email` unique | Login lookup; blocks duplicate accounts even when two signups race |
 | `events` | `{collegeKey, eventKey, date}` unique, **partial** | Duplicate-event guard. Partial (`collegeKey` must be a string) so un-migrated legacy documents don't block the index build |
-| `events` | `date` | Event list sorted by date |
+| `events` | `date` | Event list sorted by date and `upcoming=true` filtering |
+| `events` | `collegeKey` | Non-unique index backing anchored prefix search (`^query`) on `GET /events` without a full collection scan |
 | `events` | `submissions.user` | Profile ("events I reported") and leaderboard points |
 | `offers` | `{event, createdAt}` | Offers for one event, newest first; trending |
 | `offers` | `{business, createdAt}` | A business account's offer history |
@@ -284,14 +302,15 @@ are never stored; they are derived from that position (see
 
 | # | Step | Technique |
 |---|---|---|
-| 0 | Verify the caller | `requireAuth`: `jwt.verify` (HS256 only), then reload the user from the database |
+| 0 | Verify the caller | `requireAuth`: `jwt.verify` (HS256 only), then reload user (`email role tokenVersion`) and reject revoked tokens (`tv !== tokenVersion`) |
 | 1 | Check the role | `requireRole("student")`: the role comes from the database, not the token |
 | 2 | Validate the input | `validateEventSubmission`: plain strings only, length limits, a real calendar date, not in the past, at most ~2 years ahead |
-| 3 | Build the event identity | `toKey()`: lowercase and collapse whitespace into `collegeKey` / `eventKey`; date stored as UTC midnight |
-| 4 | Create or join the event, atomically | One `findOneAndUpdate` with `upsert`: filter `identity + submissions.user ≠ me`, update `$setOnInsert` event fields + `$push` my submission |
-| 5 | Handle a duplicate-key error | `E11000` + already in the list → **409**; otherwise another request created it first → retry (max 3, then **503**) |
-| 6 | Work out the reward | position = my index + 1; reward = `[50, 30, 20][position − 1]` or 0 |
-| 7 | Respond | **201** (new event) or **200** (joined), through the `publicEvent` serializer: no reporter identities |
+| 3 | Enforce daily report cap | `$elemMatch` count of this student's submissions today (UTC); throws **429** at `MAX_DAILY_REPORTS` (default `5`) |
+| 4 | Build the event identity | `toKey()`: lowercase and collapse whitespace into `collegeKey` / `eventKey`; date stored as UTC midnight |
+| 5 | Create or join the event, atomically | One `findOneAndUpdate` with `upsert`: filter `identity + submissions.user ≠ me`, update `$setOnInsert` event fields + `$push` my submission |
+| 6 | Handle a duplicate-key error | `E11000` + already in the list → **409**; otherwise another request created it first → retry (max 3, then **503**) |
+| 7 | Work out the reward | position = my index + 1; reward = `[50, 30, 20][position − 1]` or 0 |
+| 8 | Respond | **201** (new event) or **200** (joined), through the `publicEvent` serializer: no reporter identities |
 
 **Failure handling.** Any database error other than a duplicate key is rethrown,
 the central error handler returns a generic 500, and nothing has been written. No
@@ -311,10 +330,12 @@ the reward.
 | The conflict never resolves | **503** after exactly 3 attempts |
 | The request body contains `submittedBy: <someone else's email>` | Ignored; the reporter is always the token's user |
 | A token claiming `"role": "business"` for a student account | **403**: the role is read from the database |
-| An expired token, an `alg: none` token, or a foreign signature | **401** |
+| An expired token, an `alg: none` token, a revoked token (`POST /logout-all`), or a foreign signature | **401** |
+| A student submits more than `MAX_DAILY_REPORTS` (default `5`) distinct events in one UTC day | **429** ("Daily event report limit reached. Please try again tomorrow.") |
 | A reporter's account is deleted | Leaderboard shows "Former member" with 0 points; nobody moves up a position |
-| Searching for `.*` | Treated literally: 0 results, not every event |
-| `page=0`, `limit=51`, `limit=2.5` | **400** |
+| Searching for `.*` or non-prefix substring | `.*` treated literally (0 results); college search uses anchored prefix matching (`^query`) |
+| `page=0`, `limit=51`, `limit=2.5`, `upcoming=yes` | **400** |
+| `GET /health` when DB is connected vs. disconnected | **200** `{ status: "ok", db: "connected" }` / **503** `{ status: "degraded", db: "disconnected" }` |
 | A request body over 10 kb | **413** |
 
 ---
@@ -323,24 +344,26 @@ the reward.
 
 | Concept | Where |
 |---|---|
-| JWT signing and verification | `backend/middleware/auth.js` |
+| JWT signing, verification & instant revocation | `backend/middleware/auth.js`, `backend/controllers/auth.controller.js` (`logoutAll`) |
 | Role-based authorization | `backend/routes/index.js` (`requireRole`) |
 | Password hashing, generic login errors | `backend/controllers/auth.controller.js` |
 | Request validation, NoSQL-injection blocking | `backend/utils/validation.js` |
 | Duplicate detection (normalization) | `backend/utils/normalize.js`, unique index in `backend/models/Event.js` |
-| Atomic upsert with retry | `backend/controllers/events.controller.js` (`reportEvent`) |
+| Atomic upsert with retry & daily report cap | `backend/controllers/events.controller.js` (`reportEvent`) |
 | Reward rule | `backend/utils/rewards.js` |
 | Leaderboard without N+1 (`$slice`, `$in`, `$group`) | `backend/controllers/events.controller.js` (`eventLeaderboard`) |
 | Trending (`$group` + `$lookup`) | `backend/controllers/events.controller.js` (`trending`) |
-| Server-side pagination | `listEvents` + `validatePagination` |
+| Server-side pagination, prefix search & `upcoming` filter | `listEvents`, `validatePagination`, `{ collegeKey: 1 }` index |
+| Production health check | `backend/routes/index.js` (`GET /health`) |
 | Privacy (whitelisted fields, masked names) | `backend/utils/serializers.js` |
 | Rate limiting | `backend/middleware/rateLimit.js` |
 | CORS | `backend/app.js` |
 | Central error handling | `backend/middleware/errorHandler.js`, `backend/utils/AppError.js` |
 | Fail-fast configuration | `backend/config/env.js` |
-| Data migration | `backend/scripts/migrate.js` |
-| Login session (frontend) | `frontend/src/utils/auth.js` |
-| Debounced server-side search, pagination UI | `frontend/src/pages/Home.jsx` |
+| Data migration & idempotent demo seeding | `backend/scripts/migrate.js`, `backend/scripts/seed.js` |
+| Automated CI pipeline | `.github/workflows/ci.yml` |
+| Login session (frontend) | `frontend/src/utils/auth.js`, `frontend/src/pages/Profile.jsx` |
+| Debounced server-side search, pagination & skeletons | `frontend/src/pages/Home.jsx`, `frontend/src/components/ui/Skeleton.jsx` |
 
 ---
 
@@ -387,8 +410,9 @@ deployment provides (multi-document transactions need a replica set).
 | Concern | Implementation |
 |---|---|
 | Authentication | JWT, HS256, 2-hour expiry (`JWT_EXPIRES_IN`), sent as `Authorization: Bearer <token>` |
-| Token verification | Only `HS256` accepted (`alg: none` rejected); specific 401 for expired tokens; the user is reloaded from the database on every protected request |
+| Token verification & revocation | Only `HS256` accepted (`alg: none` rejected); `requireAuth` selects `email role tokenVersion` in one DB query and rejects revoked tokens; `POST /logout-all` atomically increments `tokenVersion` |
 | Authorization | `requireRole("student")` on `/add-event`, `requireRole("business")` on `/add-offer`; `/profile/me` replaces the old `/profile/:email` |
+| Anti-point-farming | `MAX_DAILY_REPORTS` (default `5` distinct events per student per UTC day) enforced via `$elemMatch` before upsert (`429` when reached) |
 | Identity | Only from the verified token; `submittedBy` in a request body is ignored |
 | Passwords | bcrypt (cost 10); at least 8 characters with a letter and a number; at most 72 bytes (bcrypt ignores anything longer) |
 | Login failures | One message for unknown email, wrong password and wrong role; a dummy bcrypt compare keeps response timing similar |
@@ -413,7 +437,8 @@ CSRF exposure.
 |---|---|---|
 | Event leaderboard | 1 + 3N sequential queries (one per reporter) | **Constant, at most 4** (events page, count, one `$in` users query, one points aggregation). Verified by a query-count test with 2 and 15 events |
 | Event details page | Downloaded every event to show one | `GET /events/:id`: one document by primary key, 400/404 handled |
-| Home page | Every event in one response; search in the browser | 12 per page (max 50) with `page, limit, total, totalPages, hasPrevPage, hasNextPage`; debounced server-side search |
+| Home page | Every event in one response; search in the browser | 12 per page (max 50) with `page, limit, total, totalPages, hasPrevPage, hasNextPage`; debounced server-side anchored prefix search (`^query`) backed by `{ collegeKey: 1 }` and optional `upcoming=true` filter |
+| Submit Offer dropdown | Loaded all events | Queries `GET /events?limit=50&upcoming=true` so businesses only see upcoming events |
 | Trending | Frontend matched ids against the full event list | `$group` + `$lookup` returns each event with its offer count |
 
 The leaderboard's points aggregation:
@@ -440,26 +465,28 @@ Protected endpoints need `Authorization: Bearer <token>`; the token is returned 
 |---|---|---|---|
 | POST | `/signup` | Public, rate-limited | Create an account; returns a token |
 | POST | `/login` | Public, rate-limited | Log in; returns a token |
-| GET | `/events?page=1&limit=12&search=` | Public | Paginated events (max 50 per page), search by college |
+| POST | `/logout-all` | Any logged-in user | Increments `tokenVersion` to immediately revoke all active tokens |
+| GET | `/events?page=1&limit=12&search=&upcoming=` | Public | Paginated events (max 50/page), anchored prefix college search, optional `upcoming=true\|false` |
 | GET | `/events/:id` | Public | One event |
-| POST | `/add-event` | Student | Report an event → `{ position, pointsAwarded, created, event }` |
+| POST | `/add-event` | Student | Report an event (capped at `MAX_DAILY_REPORTS`/UTC day) → `{ position, pointsAwarded, created, event }` |
 | GET | `/trending` | Public | Top 5 events by offer count |
 | GET | `/event-leaderboard?page=&limit=&search=` | Public | First three reporters per event (max 100 events per page) |
 | POST | `/add-offer` | Business | Submit an offer for an existing event |
 | GET | `/offers/:eventId` | Public | Offers for one event |
 | GET | `/profile/me` | Any logged-in user | Own profile: points and events (student) or offers (business) |
-| GET | `/` | Public | Health check |
+| GET | `/health` | Public | Production health check (`200 { status: "ok", db: "connected" }` or `503 { status: "degraded", db: "disconnected" }`) |
+| GET | `/` | Public | Basic service status string (`"Eventify backend running"`) |
 
 | Status | Meaning |
 |---|---|
-| 400 | Validation failure, malformed JSON or identifier |
-| 401 | Missing, invalid or expired token; deleted account |
+| 400 | Validation failure, malformed JSON, invalid `upcoming` value, or bad identifier |
+| 401 | Missing, invalid, revoked, or expired token; deleted account |
 | 403 | Logged in with the wrong role |
 | 404 | Unknown route or referenced event |
 | 409 | Event already reported by this student; email already registered |
 | 413 | Body over 10 kb |
-| 429 | Rate limit exceeded |
-| 503 | Event still contended after 3 attempts |
+| 429 | Rate limit exceeded or daily event report cap (`MAX_DAILY_REPORTS`) reached |
+| 503 | Event still contended after 3 attempts, or database disconnected on `GET /health` |
 
 ---
 
@@ -475,6 +502,7 @@ Protected endpoints need `Authorization: Bearer <token>`; the token is returned 
 | `CORS_ORIGINS` | In production | `https://your-frontend.vercel.app` | Comma-separated allowed origins (defaults to `http://localhost:5173` in development) |
 | `PORT` | No | `5000` | API port |
 | `TRUST_PROXY` | No | `1` on Render | Proxy count, so rate limiting sees real client IPs |
+| `MAX_DAILY_REPORTS` | No | `5` | Max distinct event reports per student per UTC day (`429` when reached) |
 | `NODE_ENV` | No | `production` | Makes `CORS_ORIGINS` mandatory |
 
 Generate a secret with:
@@ -512,27 +540,34 @@ npm run migrate -- --apply      # applies the migration, then builds the indexes
 
 ## Automated tests
 
-`npm test` in `backend` runs **89 tests** against a real, throwaway MongoDB
-(`mongodb-memory-server`), sending real HTTP requests to the app:
+`npm test` in `backend` runs **102 tests** across **20 suites** against a real,
+throwaway MongoDB (`mongodb-memory-server`), sending real HTTP requests to the app:
 
 - Signup validation (8 cases, including operator injection and the 72-byte bcrypt limit), email normalization and hashing
 - One identical 401 for wrong password, unknown email and wrong role; 429 after the rate limit
-- 401 for missing, foreign-signed, unsigned (`alg: none`) and expired tokens and for deleted accounts
+- 401 for missing, foreign-signed, unsigned (`alg: none`), revoked (`POST /logout-all`), and expired tokens and for deleted accounts
 - Role checks: business → `/add-event` is 403, student → `/add-offer` is 403, role read from the database
 - Impersonation: a `submittedBy` email in the body is ignored
-- Event creation, 9 validation cases, case- and space-insensitive duplicate detection
+- Event creation, 9 validation cases, case- and space-insensitive duplicate detection, and per-user daily report cap (`429` on `(N+1)`th distinct event in the same UTC day)
 - 50/30/20/0/0 rewards, no double rewards, totals across several events
 - 3 rounds of 12 concurrent reporters; 8 concurrent duplicates by one student
 - A forced race (fault injection), a persistent conflict → 503, a database failure → 500 with no points
-- Pagination metadata, invalid parameters, literal regex search, no emails in any public response
+- Pagination metadata, invalid parameters, anchored prefix search, `upcoming=true|false` filtering & `400` validation, literal regex search, no emails in any public response
 - A constant leaderboard query count for 2 and for 15 events; deleted-account handling
-- Malformed JSON → 400, oversized body → 413, internal errors hidden, CORS allow and deny
+- Malformed JSON → 400, oversized body → 413, internal errors hidden, CORS allow and deny, `GET /health` (`200` connected / `503` disconnected)
 - Migration: dry run writes nothing, apply is non-destructive, re-run changes nothing, migrated data works through the API
+- Demo seed (`seed.test.js`): idempotency across repeated runs, preservation of existing records, pagination (`>12` events), Top 5 trending counts, leaderboard data, and demo logins
 
-`npm test` in `frontend` runs **25 tests** (Vitest + React Testing Library): session
-storage and expiry, login redirects and errors, the Bearer token on event and offer
-submission with no `submittedBy`, 401/404/409 messages, pagination and server-side
-search on Home, and `/events/:id` on the details page.
+`npm test` in `frontend` runs **39 tests** across **10 files** (Vitest + React
+Testing Library): session storage and expiry, login and signup flows/validation,
+Bearer token submission on event and offer forms (with `upcoming=true`),
+401/404/409 error handling, pagination and server-side search on Home,
+`/events/:id` details, Leaderboard filtering, Profile activity and `"Log out of all devices"`,
+and `/terms` & `/privacy` legal routes.
+
+Both `backend/` and `frontend/` enforce `npm run lint` (ESLint, 0 errors/warnings),
+and `.github/workflows/ci.yml` runs lint, all tests, and the Vite build on Node 22
+for every push and pull request to `main`.
 
 ---
 
@@ -558,9 +593,8 @@ search on Home, and `/events/:id` on the details page.
 ## Future improvements
 
 - Email verification and password recovery
-- Token revocation (for example, a token version on each user)
-- A shared rate-limit store for running several instances
-- Event verification or moderation to discourage invented events
+- A shared rate-limit store (such as Redis) for running several backend instances
+- Organizer verification or community moderation to complement the `MAX_DAILY_REPORTS` anti-farming cap
 - Event categories, filters and college-specific feeds
 - Real-time notifications and a business analytics dashboard
 - Map-based discovery, event images and a mobile app
